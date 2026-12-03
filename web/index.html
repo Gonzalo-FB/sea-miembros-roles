@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Member database</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; color: #1a1a1a; }
+  h1 { font-size: 1.5rem; }
+  .card { border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin: 16px 0; }
+  input, select, button { font: inherit; padding: 6px 10px; margin: 4px 4px 4px 0; }
+  button { cursor: pointer; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 6px; border-bottom: 1px solid #eee; }
+  .badge { font-size: .8rem; padding: 2px 8px; border-radius: 10px; background: #eef; }
+  .badge.admin { background: #fde7c7; }
+  .err { color: #b00020; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<h1>Member database</h1>
+
+<div id="login" class="card">
+  <h2>Sign in</h2>
+  <form id="loginForm">
+    <input id="email" type="email" placeholder="Email" required autocomplete="username">
+    <input id="password" type="password" placeholder="Password" required autocomplete="current-password">
+    <button>Sign in</button>
+  </form>
+  <p id="loginErr" class="err"></p>
+</div>
+
+<div id="app" class="hidden">
+  <p>Signed in as <b id="who"></b> <span id="roleBadge" class="badge"></span>
+     <button id="logout">Sign out</button></p>
+
+  <div id="adminBox" class="card hidden">
+    <h2>Add a member</h2>
+    <form id="addForm"><span id="addInputs"></span><button>Add</button></form>
+  </div>
+
+  <div class="card">
+    <h2>Members</h2>
+    <table>
+      <thead><tr id="headRow"></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <p id="appErr" class="err"></p>
+</div>
+
+<script src="config.js"></script>
+<script>
+const { region, clientId, apiUrl } = window.APP_CONFIG;
+let token = sessionStorage.getItem("idToken");
+let me = null;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// Sign in straight against Cognito (no extra libraries needed).
+async function signIn(email, password) {
+  const res = await fetch(`https://cognito-idp.${region}.amazonaws.com/`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-amz-json-1.1",
+      "X-Amz-Target": "AWSCognitoIdentityProviderService.InitiateAuth",
+    },
+    body: JSON.stringify({
+      AuthFlow: "USER_PASSWORD_AUTH",
+      ClientId: clientId,
+      AuthParameters: { USERNAME: email, PASSWORD: password },
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || "Sign-in failed");
+  if (!data.AuthenticationResult) throw new Error("Extra step needed: " + data.ChallengeName);
+  return data.AuthenticationResult.IdToken;
+}
+
+async function api(method, path, body) {
+  const res = await fetch(apiUrl + path, {
+    method,
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (res.status === 401) { logout(); throw new Error("Session expired, sign in again"); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || data.message || res.statusText);
+  return data;
+}
+
+async function load() {
+  $("appErr").textContent = "";
+  try {
+    const list = await api("GET", "/members");
+    $("rows").innerHTML = list.map(m => "<tr>" +
+      me.fields.map(f => f.options
+        ? `<td><span class="badge ${m[f.key] === "admin" ? "admin" : ""}">${esc(m[f.key])}</span></td>`
+        : `<td>${esc(m[f.key])}</td>`).join("") +
+      `<td>${me.isAdmin ? `<button data-id="${esc(m.id)}">Remove</button>` : ""}</td></tr>`).join("")
+      || `<tr><td colspan="${me.fields.length + 1}">No members yet</td></tr>`;
+  } catch (e) { $("appErr").textContent = e.message; }
+}
+
+async function start() {
+  if (!token) return;
+  try { me = await api("GET", "/me"); } catch (e) { $("loginErr").textContent = e.message; return; }
+  $("login").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  $("who").textContent = me.email;
+  $("roleBadge").textContent = me.isAdmin ? "admin" : "member";
+  $("roleBadge").className = "badge" + (me.isAdmin ? " admin" : "");
+  $("adminBox").classList.toggle("hidden", !me.isAdmin);
+  const label = k => k.charAt(0).toUpperCase() + k.slice(1);
+  $("headRow").innerHTML = me.fields.map(f => `<th>${esc(label(f.key))}</th>`).join("") + `<th>${me.isAdmin ? "Actions" : ""}</th>`;
+  $("addInputs").innerHTML = me.fields.map((f, i) => f.options
+    ? `<select data-key="${esc(f.key)}">${[...f.options].reverse().map(o => `<option>${esc(o)}</option>`).join("")}</select>`
+    : `<input data-key="${esc(f.key)}" placeholder="${esc(label(f.key))}" ${i === 0 ? "required" : ""}>`).join("");
+  load();
+}
+
+function logout() {
+  sessionStorage.removeItem("idToken"); token = null; me = null;
+  $("app").classList.add("hidden"); $("login").classList.remove("hidden");
+}
+
+$("loginForm").onsubmit = async (e) => {
+  e.preventDefault(); $("loginErr").textContent = "";
+  try {
+    token = await signIn($("email").value.trim(), $("password").value);
+    sessionStorage.setItem("idToken", token);
+    start();
+  } catch (err) { $("loginErr").textContent = err.message; }
+};
+$("logout").onclick = logout;
+$("addForm").onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    const body = {};
+    e.target.querySelectorAll("[data-key]").forEach(el => body[el.dataset.key] = el.value);
+    await api("POST", "/members", body);
+    e.target.reset(); load();
+  } catch (err) { $("appErr").textContent = err.message; }
+};
+$("rows").onclick = async (e) => {
+  const id = e.target.dataset?.id; if (!id) return;
+  try { await api("DELETE", "/members/" + id); load(); } catch (err) { $("appErr").textContent = err.message; }
+};
+start();
+</script>
+</body>
+</html>

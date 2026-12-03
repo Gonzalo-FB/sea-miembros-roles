@@ -1,0 +1,160 @@
+# Event checklist: member database with roles
+
+Fri 4 Dec 2026, 18:00 to 20:00. Open Claude Code in the `~/hackathon` folder.
+
+**First, at 18:00, ask the organisers one question: "Can we use code we prepared before the event?"**
+- If yes, follow **Plan A** (the kit, base app live in about 10 minutes).
+- If no, follow **Plan B** (rebuild from scratch with prompts, base app live in about 45 to 60 minutes).
+
+## Before you leave home
+
+- [ ] Laptop charged, charger packed
+- [ ] Claude Code opens in `~/hackathon`
+- [ ] Ask Claude: "Check I'm signed in to AWS with profile hackathon and that it is not root" (sign-in expires, so redo it at 18:00 anyway)
+- [ ] Rahul has the GitHub account name you will share the repository with
+
+## What we build (same in both plans)
+
+| Piece | AWS service |
+|---|---|
+| Sign-in, roles admin and member | Amazon Cognito (user pool + 2 groups) |
+| Member list | Amazon DynamoDB (on-demand table) |
+| Role rules (admin changes, member views) | AWS Lambda (Node.js 22) |
+| Only signed-in requests get through | Amazon API Gateway HTTP API with JWT authorizer |
+| Lambda permission (only its table + logs) | AWS IAM (one role) |
+| Public website | AWS Amplify Hosting (zip upload, no GitHub needed) |
+
+Region eu-north-1 for everything. Cost $0.
+
+---
+
+## Plan A: use the kit (about 10 minutes to a live app)
+
+| Time | Step |
+|---|---|
+| 18:00 | Prompt A1 (5 min) |
+| 18:05 | Read the SEA brief with Rahul, pick fields and 1 or 2 extras (10 min) |
+| 18:15 | Prompt A2 (5 min) |
+| 18:20 | Prompt A3, extras (60 min max) |
+| 19:20 | Prompt A4 + B6 submission (25 min) |
+| 19:45 | Freeze. Practise the 1 minute demo. |
+| After judging | Prompt CLEAN |
+
+**A1 (start)**
+```
+Read CLAUDE.md. Copy everything from ~/hackathon-practice into this folder except
+state.env, test-users.txt, zip files and web/config.js. Then run aws sts
+get-caller-identity with profile hackathon; if the sign-in expired, run
+"aws login --profile hackathon" and I'll approve it in the browser. Confirm it's not root.
+```
+
+**A2 (deploy)**
+```
+Here is the SEA brief: [paste]. Pick the member fields it needs (keep role:admin|member).
+I approve these resources with prefix "sea": Cognito pool, DynamoDB table, Lambda,
+HTTP API, the one IAM role limited to that table and its logs, and a public Amplify
+website. Run FIELDS="..." P=sea ./deploy.sh then ./test.sh, then test the page in your
+built-in browser on 127.0.0.1 as admin and member. Give me the website link.
+```
+
+**A3 (extras, one at a time)**
+```
+Add [feature from the brief, e.g. "search box" / "edit a member" / "admin can change a role"].
+Keep it simple, update test.sh, run ./deploy.sh code and/or ./deploy.sh web, then ./test.sh.
+```
+
+**A4 (repository)**: use prompt B6 below.
+
+---
+
+## Plan B: rebuild from scratch (no pre-made code)
+
+The prompts describe the exact design that worked in practice, so Claude doesn't have to guess.
+
+| Time | Step |
+|---|---|
+| 18:00 | Prompt B1 (5 min) |
+| 18:05 | Read the brief, pick fields (10 min) |
+| 18:15 | Prompts B2 to B4 (35 to 45 min) |
+| 19:00 | Prompt B5, test, fix (15 min) |
+| 19:15 | One extra feature only if everything works |
+| 19:30 | Prompt B6 submission (15 min) |
+| 19:45 | Freeze. Practise the demo. |
+| After judging | Prompt CLEAN |
+
+**B1 (start)**
+```
+Read CLAUDE.md. Run aws sts get-caller-identity with profile hackathon; if the sign-in
+expired, run "aws login --profile hackathon" and I'll approve it in the browser.
+Confirm it's not root. Then create .gitignore with: state.env, test-users.txt, *.zip, web/config.js
+```
+
+**B2 (backend plan + approval)**
+```
+We're building a member database with roles for this brief: [paste]. Fields: [list].
+Design: Cognito user pool (tier LITE, email sign-in, admin-only sign-up, groups admin and
+member, app client without secret with ALLOW_USER_PASSWORD_AUTH), DynamoDB on-demand table
+with key "id", one Node.js 22 arm64 Lambda, an HTTP API with a Cognito JWT authorizer
+(audience = app client id) and CORS for *, routes GET /me, GET /members, POST /members,
+DELETE /members/{id}. The Lambda reads roles from the token claim cognito:groups
+(it arrives as a string like "[admin member]"): admins can add and remove, members only view.
+Write it as one bash script deploy.sh using the AWS CLI, prefix "sea", tag Project=sea,
+saving every ID to state.env, and a teardown.sh that deletes everything by name and checks
+nothing is left. I approve: Cognito pool, DynamoDB table, Lambda, HTTP API, one IAM role
+for the Lambda limited to that table and its log group, and a public Amplify website.
+```
+
+**B3 (known traps, paste with B2 or right after)**
+```
+Avoid these known problems: (1) a new IAM role can't be used by Lambda for a few seconds,
+so wait and retry create-function up to 8 times; (2) create test users admin@example.com
+and member@example.com with admin-set-user-password --permanent so there's no "new password
+required" step, random passwords saved only in test-users.txt; (3) let the HTTP API's CORS
+settings answer the browser's OPTIONS pre-check, don't add an OPTIONS route; (4) the web
+page is one plain HTML file with no libraries, signing in by calling Cognito InitiateAuth
+with fetch and sending the IdToken as "Authorization: Bearer"; (5) host it with Amplify
+create-app + create-branch main + create-deployment zip upload + start-deployment.
+```
+
+**B4 (run it)**
+```
+Run deploy.sh. If a step fails, fix the script, run teardown.sh, and run deploy.sh again.
+Give me the website link.
+```
+
+**B5 (test)**
+```
+Write test.sh that signs in as both test users and checks: no token gets 401, admin can add
+and remove, member can view but gets 403 on add and remove, CORS pre-check gets 204, website
+returns 200. Run it, then test the page in your built-in browser on 127.0.0.1 as both users.
+```
+
+**B6 (repository and submission, both plans)**
+```
+Write README.md: what the app does, a simple text architecture diagram, the AWS services
+used and why, how to deploy and delete, and the live link. No passwords or keys. Check
+git status shows no state.env, test-users.txt or config.js. Make a git repository and
+commit, then ask me before creating the GitHub repository and pushing. Also give me a
+3 sentence description and the list of AWS services for the submission form.
+```
+
+**CLEAN (after judging)**
+```
+Run P=sea ./teardown.sh and show me that nothing named sea- is left in eu-north-1.
+```
+
+---
+
+## Problems found in practice and their fixes
+
+1. **AWS sign-in expires.** Fix: `aws login --profile hackathon`, approve in the browser (1 minute). `deploy.sh` now does this by itself.
+2. **The Lambda needs an IAM role**, which needs your yes. Fix: the approval is written into prompts A2 and B2.
+3. **A new IAM role takes a few seconds to work.** Fix: wait and retry (in the kit, and in prompt B3).
+4. **Making the website public needs your yes.** Fix: in prompts A2 and B2.
+5. **Playwright (browser test tool) isn't installed on your Mac.** Fix: Claude tests the page with its built-in browser at 127.0.0.1.
+6. **Deleting a DynamoDB table takes a few seconds**, so building again straight away could clash with the old table. Precaution: teardown waits until it is really gone, and deploy refuses to start if anything with the same name exists.
+7. **The AWS "find by tag" list shows deleted things for a few minutes.** Not a real problem: asking each service directly is the true answer, and teardown checks that way.
+
+## Practice log
+
+See the bottom of this file for the timed runs.
