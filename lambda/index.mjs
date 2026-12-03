@@ -220,9 +220,9 @@ export const handler = async (event) => {
         if (!r || r.status !== "pending") return reply(404, { error: "Solicitud no encontrada o ya resuelta" });
         if (!canAdminClub(me, r.club)) return reply(403, { error: "No tienes permiso sobre las solicitudes de este club" });
         const approve = route.endsWith("approve");
+        if (approve && await emailTaken(r.email)) return reply(409, { error: "Ya existe un miembro con ese email. Rechaza la solicitud." });
         await put(REQUESTS, { ...r, status: approve ? "approved" : "rejected", decidedAt: stamp(), decidedBy: me.email });
         if (!approve) { await audit(me, "request.reject", r); return reply(200, { status: "rejected" }); }
-        if (await emailTaken(r.email)) return reply(409, { error: "Ya existe un miembro con ese email" });
         const item = { id: randomUUID(), name: r.name, email: r.email, club: r.club, position: "", role: "member",
           hasAccess: false, createdAt: stamp(), createdBy: me.email, fromRequest: r.id };
         await put(TABLE, item);
