@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
-# Member database with roles: creates everything on AWS (region eu-north-1).
+# SEA member database: creates everything on AWS (region eu-north-1).
 #
 #   ./deploy.sh          create everything (about 2 minutes)
-#   ./deploy.sh code     upload changed lambda/index.mjs (and FIELDS) again
+#   ./deploy.sh code     upload changed lambda/index.mjs (and CLUBS, DEMO_MODE) again
 #   ./deploy.sh web      upload changed web/ folder again
 #
 # Settings (put them before the command, e.g.  P=sea ./deploy.sh):
 #   P=practice                       name prefix for every resource
-#   FIELDS="name,email,role:admin|member"   fields of a member record (first one required,
-#                                    "key:a|b" makes a drop-down)
+#   CLUBS="UC3M,UPM,ICADE,UCJC,UCM,UE,CUNEF"   the clubs a member can belong to
+#   DEMO_MODE=1                      1 = no emails: "give access" shows a temporary password on screen
+#                                    0 = Cognito emails the temporary password (real use)
+#   SEED_DEMO=1                      1 = add 12 made-up demo members, 0 = start empty
 #   SKIP_HOSTING=1                   no public website, open web/index.html locally instead
 #
 # Every resource is called "$P-..." and tagged Project=$P. Delete all with ./teardown.sh
@@ -16,13 +18,15 @@ set -Eeuo pipefail
 cd "$(dirname "$0")"
 
 P="${P:-practice}"
-FIELDS="${FIELDS:-name,email,role:admin|member}"
+CLUBS="${CLUBS:-UC3M,UPM,ICADE,UCJC,UCM,UE,CUNEF}"
+DEMO_MODE="${DEMO_MODE:-1}"; SEED_DEMO="${SEED_DEMO:-1}"
 export AWS_PROFILE="${AWS_PROFILE:-hackathon}" AWS_REGION="eu-north-1" AWS_DEFAULT_REGION="eu-north-1" AWS_PAGER=""
 MODE="${1:-all}"
 
 TABLE="$P-members"; POOL="$P-members-pool"; CLIENT="$P-web"; ROLE="$P-members-lambda-role"
 FN="$P-members-api"; API="$P-members-api"; APP="$P-members-web"; STATE=state.env
 
+lambda_env() { printf '{"Variables":{"TABLE_NAME":"%s","USER_POOL_ID":"%s","DEMO_MODE":"%s","CLUBS":"%s"}}' "$TABLE" "$1" "$DEMO_MODE" "$CLUBS"; }
 step() { echo; echo "== $(date +%H:%M:%S) $*"; }
 die()  { echo; echo "STOPPED: $*" >&2; exit 1; }
 save() { echo "$1=\"$2\"" >> "$STATE"; }
@@ -72,8 +76,8 @@ if [[ "$MODE" == code ]]; then
   (cd lambda && rm -f ../lambda.zip && zip -q -r ../lambda.zip .)
   aws lambda update-function-code --function-name "$FN" --zip-file fileb://lambda.zip >/dev/null
   aws lambda wait function-updated-v2 --function-name "$FN"
-  aws lambda update-function-configuration --function-name "$FN" \
-    --environment "Variables={TABLE_NAME=$TABLE,FIELDS=$FIELDS}" >/dev/null
+  source "$STATE"
+  aws lambda update-function-configuration --function-name "$FN" --environment "$(lambda_env "$POOL_ID")" >/dev/null
   aws lambda wait function-updated-v2 --function-name "$FN"
   echo "  done"; exit 0
 fi
@@ -106,9 +110,10 @@ aws dynamodb wait table-exists --table-name "$TABLE"
 TABLE_ARN=$(aws dynamodb describe-table --table-name "$TABLE" --query Table.TableArn --output text)
 
 # ---------- 4. Login ----------
-step "Cognito user pool $POOL, groups admin + member"
+step "Cognito user pool $POOL, groups sea-admin, club-admin, member"
 POOL_ID=$(aws cognito-idp create-user-pool --pool-name "$POOL" --user-pool-tier LITE \
   --username-attributes email --admin-create-user-config AllowAdminCreateUserOnly=true \
+  --schema Name=club,AttributeDataType=String,Mutable=true,StringAttributeConstraints="{MinLength=1,MaxLength=20}" \
   --policies 'PasswordPolicy={MinimumLength=10,RequireUppercase=true,RequireLowercase=true,RequireNumbers=true,RequireSymbols=false}' \
   --user-pool-tags Project="$P" --query UserPool.Id --output text)
 save POOL_ID "$POOL_ID"
@@ -116,22 +121,54 @@ CLIENT_ID=$(aws cognito-idp create-user-pool-client --user-pool-id "$POOL_ID" --
   --no-generate-secret --explicit-auth-flows ALLOW_USER_PASSWORD_AUTH ALLOW_REFRESH_TOKEN_AUTH \
   --query UserPoolClient.ClientId --output text)
 save CLIENT_ID "$CLIENT_ID"
-for g in admin member; do aws cognito-idp create-group --user-pool-id "$POOL_ID" --group-name "$g" >/dev/null; done
+aws cognito-idp create-group --user-pool-id "$POOL_ID" --group-name sea-admin  --precedence 1 --description "Admin SEA: todos los clubs" >/dev/null
+aws cognito-idp create-group --user-pool-id "$POOL_ID" --group-name club-admin --precedence 2 --description "Admin de su club" >/dev/null
+aws cognito-idp create-group --user-pool-id "$POOL_ID" --group-name member     --precedence 3 --description "Miembro: solo consulta" >/dev/null
 
-step "Test users admin@example.com and member@example.com (passwords in test-users.txt, not in git)"
+step "Test logins (passwords in test-users.txt, never in git) and their member records"
 umask 077; : > test-users.txt
-for who in admin member; do
-  EMAIL="$who@example.com"; PW="Pr$(openssl rand -hex 6)x9"
-  aws cognito-idp admin-create-user --user-pool-id "$POOL_ID" --username "$EMAIL" \
-    --user-attributes Name=email,Value="$EMAIL" Name=email_verified,Value=true --message-action SUPPRESS >/dev/null
+now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+put_member() { # name email club position role hasAccess
+  aws dynamodb put-item --table-name "$TABLE" --item "{\"id\":{\"S\":\"$(uuidgen | tr A-Z a-z)\"},\"name\":{\"S\":\"$1\"},\"email\":{\"S\":\"$2\"},\"club\":{\"S\":\"$3\"},\"position\":{\"S\":\"$4\"},\"role\":{\"S\":\"$5\"},\"hasAccess\":{\"BOOL\":$6},\"createdAt\":{\"S\":\"$now\"},\"createdBy\":{\"S\":\"deploy.sh\"}}"
+}
+while read -r key group club name position; do
+  EMAIL="$key@example.com"; PW="Pr$(openssl rand -hex 6)x9"
+  aws cognito-idp admin-create-user --user-pool-id "$POOL_ID" --username "$EMAIL" --message-action SUPPRESS \
+    --user-attributes Name=email,Value="$EMAIL" Name=email_verified,Value=true Name=custom:club,Value="$club" >/dev/null
   aws cognito-idp admin-set-user-password --user-pool-id "$POOL_ID" --username "$EMAIL" --password "$PW" --permanent
-  aws cognito-idp admin-add-user-to-group --user-pool-id "$POOL_ID" --username "$EMAIL" --group-name "$who"
-  echo "$who $EMAIL $PW" >> test-users.txt
-done
+  aws cognito-idp admin-add-user-to-group --user-pool-id "$POOL_ID" --username "$EMAIL" --group-name "$group"
+  put_member "${name//_/ }" "$EMAIL" "$club" "${position//_/ }" "$group" true
+  echo "$key $EMAIL $PW" >> test-users.txt
+done <<'USERS'
+sea-admin sea-admin UC3M Admin_SEA Coordinación_SEA
+club-admin club-admin UC3M Admin_Club_UC3M Presidencia
+member member UC3M Miembro_UC3M Miembro
+upm-admin club-admin UPM Admin_Club_UPM Presidencia
+USERS
 umask 022
+if [[ "$SEED_DEMO" == 1 ]]; then
+  echo "  adding made-up demo members"
+  while read -r name club position; do
+    slug=$(echo "$name" | tr 'A-Z_' 'a-z.' | iconv -f utf-8 -t ascii//TRANSLIT | tr -cd 'a-z.')
+    put_member "${name//_/ }" "$slug@example.com" "$club" "${position//_/ }" member false
+  done <<'DEMO'
+Lucía_Martín UC3M Tesorería
+Pablo_Serrano UC3M Eventos
+Marta_Iglesias UPM Vicepresidencia
+Diego_Navarro UPM Comunicación
+Sara_Ortega ICADE Presidencia
+Javier_Molina ICADE Miembro
+Elena_Castro UCJC Presidencia
+Hugo_Romero UCM Partnerships
+Irene_Vidal UCM Miembro
+Álvaro_Gil UE Presidencia
+Carmen_Rubio CUNEF Presidencia
+Nicolás_Prieto CUNEF Eventos
+DEMO
+fi
 
 # ---------- 5. Permission for the Lambda ----------
-step "IAM role $ROLE (may only write its logs and use table $TABLE)"
+step "IAM role $ROLE (only its logs, table $TABLE and managing logins in pool $POOL)"
 aws iam create-role --role-name "$ROLE" --tags Key=Project,Value="$P" \
   --assume-role-policy-document "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"lambda.amazonaws.com\"},\"Action\":\"sts:AssumeRole\"}]}" >/dev/null
 save ROLE "$ROLE"
@@ -140,7 +177,9 @@ aws iam put-role-policy --role-name "$ROLE" --policy-name "$P-members-access" --
    {\"Effect\":\"Allow\",\"Action\":[\"logs:CreateLogGroup\",\"logs:CreateLogStream\",\"logs:PutLogEvents\"],
     \"Resource\":\"arn:aws:logs:$AWS_REGION:$ACCOUNT:log-group:/aws/lambda/$FN:*\"},
    {\"Effect\":\"Allow\",\"Action\":[\"dynamodb:Scan\",\"dynamodb:GetItem\",\"dynamodb:PutItem\",\"dynamodb:DeleteItem\"],
-    \"Resource\":\"$TABLE_ARN\"}]}"
+    \"Resource\":\"$TABLE_ARN\"},
+   {\"Effect\":\"Allow\",\"Action\":[\"cognito-idp:AdminCreateUser\",\"cognito-idp:AdminAddUserToGroup\",\"cognito-idp:AdminRemoveUserFromGroup\",\"cognito-idp:AdminUpdateUserAttributes\",\"cognito-idp:AdminDeleteUser\"],
+    \"Resource\":\"arn:aws:cognito-idp:$AWS_REGION:$ACCOUNT:userpool/$POOL_ID\"}]}"
 ROLE_ARN=$(aws iam get-role --role-name "$ROLE" --query Role.Arn --output text)
 
 # ---------- 6. The rules (Lambda) ----------
@@ -150,7 +189,7 @@ sleep 8
 create_fn() {
   aws lambda create-function --function-name "$FN" --runtime nodejs22.x --architectures arm64 \
     --memory-size 128 --timeout 10 --handler index.handler --role "$ROLE_ARN" --zip-file fileb://lambda.zip \
-    --environment "Variables={TABLE_NAME=$TABLE,FIELDS=$FIELDS}" --tags Project="$P" >/dev/null 2>lambda-err.txt \
+    --environment "$(lambda_env "$POOL_ID")" --tags Project="$P" >/dev/null 2>lambda-err.txt \
   || { grep -q "cannot be assumed" lambda-err.txt || cat lambda-err.txt >&2; return 1; }
 }
 retry 8 5 create_fn || die "could not create Lambda: $(cat lambda-err.txt)"
@@ -171,7 +210,8 @@ AUTH_ID=$(aws apigatewayv2 create-authorizer --api-id "$API_ID" --name cognito -
   --query AuthorizerId --output text)
 INT_ID=$(aws apigatewayv2 create-integration --api-id "$API_ID" --integration-type AWS_PROXY \
   --integration-uri "$FN_ARN" --payload-format-version 2.0 --query IntegrationId --output text)
-for r in "GET /me" "GET /members" "POST /members" "PUT /members/{id}" "DELETE /members/{id}"; do
+for r in "GET /me" "GET /members" "POST /members" "PUT /members/{id}" "DELETE /members/{id}" \
+         "POST /members/{id}/access" "DELETE /members/{id}/access"; do
   aws apigatewayv2 create-route --api-id "$API_ID" --route-key "$r" --authorization-type JWT \
     --authorizer-id "$AUTH_ID" --target "integrations/$INT_ID" >/dev/null
 done

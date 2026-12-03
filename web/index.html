@@ -1,122 +1,193 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Member database</title>
+<title>SEA · Directorio de miembros</title>
+<meta name="description" content="Directorio de miembros de SEA, Spanish Entrepreneurship Association.">
 <style>
   :root {
-    --bg: #f6f7f9; --card: #fff; --text: #1b1f24; --muted: #5d6673; --line: #e3e6ea;
-    --accent: #2f5bd3; --accent-ink: #fff; --danger: #b42318; --admin: #fdecc8; --admin-ink: #7a4a00;
-    --member: #e3ecfd; --member-ink: #1d3f8f; --you: #e6f4ea; --you-ink: #1e6b34;
+    --bg: #f5f6f8; --card: #ffffff; --ink: #0f1b2d; --text: #1c2533; --muted: #5b6676; --line: #e2e6eb;
+    --brand: #13294b; --brand-2: #1f4f99; --brand-ink: #ffffff; --focus: #2a6be0;
+    --danger: #b42318; --ok: #1e7a3c;
+    --sea: #13294b; --sea-bg: #e4eaf5; --club: #7a4b00; --club-bg: #fbeccd; --mem: #3c4757; --mem-bg: #edf0f4;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
-  header { background: var(--card); border-bottom: 1px solid var(--line); }
-  .wrap { max-width: 960px; margin: 0 auto; padding: 0 20px; }
-  header .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 12px; }
-  header h1 { font-size: 1.1rem; margin: 0; }
-  main { padding: 24px 0 48px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; margin-bottom: 16px; }
-  .login { max-width: 380px; margin: 60px auto; }
-  .login h2 { margin-top: 0; }
-  label { display: block; font-size: .85rem; color: var(--muted); margin: 10px 0 4px; }
-  input, select { font: inherit; width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
-  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
-  button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
-  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-  button.danger { color: var(--danger); }
-  button.link { border: 0; background: none; padding: 4px 6px; color: var(--accent); }
+  body { margin: 0; font: 15px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  header { background: var(--brand); color: var(--brand-ink); }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .mark { width: 36px; height: 36px; border-radius: 8px; background: #fff; color: var(--brand); display: grid; place-items: center; font-weight: 800; font-size: .85rem; letter-spacing: .04em; }
+  .brand b { display: block; font-size: 1rem; letter-spacing: .01em; }
+  .brand small { display: block; font-size: .78rem; opacity: .75; }
+  .brand .short { display: none; }
+  @media (max-width: 760px) { .brand .short { display: inline; } }
+  .user { display: flex; align-items: center; gap: 10px; font-size: .88rem; }
+  .user .email { opacity: .85; }
+  header button { background: transparent; color: #fff; border-color: rgba(255,255,255,.35); }
+  main { padding: 28px 0 56px; }
+  h2 { font-size: 1.35rem; margin: 0 0 4px; color: var(--ink); }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .login { max-width: 420px; margin: 56px auto; padding: 32px; }
+  .login p.lead { color: var(--muted); margin: 4px 0 20px; font-size: .92rem; }
+  label { display: block; font-size: .82rem; font-weight: 600; color: var(--muted); margin: 12px 0 4px; }
+  input, select { font: inherit; width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--text); }
+  input:focus, select:focus, button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  input:disabled, select:disabled { background: #f3f4f6; color: var(--muted); }
+  button { font: inherit; font-size: .9rem; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--text); cursor: pointer; }
+  button.primary { background: var(--brand-2); color: #fff; border-color: var(--brand-2); font-weight: 600; }
+  button.primary:hover { background: var(--brand); }
+  button.danger-solid { background: var(--danger); border-color: var(--danger); color: #fff; font-weight: 600; }
+  button.link { border: 0; background: none; padding: 4px 6px; color: var(--brand-2); font-weight: 500; }
   button.link.danger { color: var(--danger); }
-  button:disabled { opacity: .5; cursor: default; }
-  .full { width: 100%; margin-top: 16px; }
-  .user { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .9rem; }
-  .badge { display: inline-block; font-size: .75rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--member); color: var(--member-ink); }
-  .badge.admin { background: var(--admin); color: var(--admin-ink); }
-  .badge.you { background: var(--you); color: var(--you-ink); margin-left: 6px; }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
-  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
-  .stat b { display: block; font-size: 1.6rem; }
-  .stat span { color: var(--muted); font-size: .85rem; }
-  .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
-  .toolbar input { max-width: 320px; }
+  button:disabled { opacity: .55; cursor: default; }
+  .full { width: 100%; margin-top: 20px; padding: 10px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .stat b { display: block; font-size: 1.7rem; color: var(--ink); line-height: 1.1; }
+  .stat span { color: var(--muted); font-size: .84rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .chip { border-radius: 999px; padding: 5px 12px; font-size: .84rem; background: #fff; border: 1px solid var(--line); }
+  .chip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .chip .n { opacity: .7; margin-left: 4px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; }
+  .toolbar input { max-width: 300px; }
+  .toolbar select { width: auto; }
   .toolbar .grow { flex: 1; }
+  .note { font-size: .88rem; color: var(--muted); background: var(--bg); border-radius: 8px; padding: 8px 12px; margin: 0 0 14px; }
+  .table-wrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; }
-  th { text-align: left; font-size: .8rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
-  th, td { padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { text-align: left; font-size: .74rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+  th, td { padding: 11px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  tbody tr:hover { background: #fafbfc; }
   tr:last-child td { border-bottom: 0; }
-  td.actions { text-align: right; white-space: nowrap; }
-  .empty { text-align: center; color: var(--muted); padding: 28px; }
-  .note { color: var(--muted); font-size: .9rem; margin: 0 0 12px; }
-  .err { color: var(--danger); min-height: 1.2em; margin: 8px 0 0; }
+  td.name { white-space: nowrap; }
+  td.name b { color: var(--ink); font-weight: 600; }
+  td.muted, .muted { color: var(--muted); }
+  td.actions { white-space: nowrap; }
+  td.actions button + button { margin-left: 2px; }
+  .badge { display: inline-block; font-size: .74rem; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+  .r-sea-admin { background: var(--sea-bg); color: var(--sea); }
+  .r-club-admin { background: var(--club-bg); color: var(--club); }
+  .r-member { background: var(--mem-bg); color: var(--mem); }
+  .you { background: #e3f3e8; color: var(--ok); margin-left: 6px; }
+  .club-tag { font-weight: 600; font-size: .84rem; color: var(--ink); }
+  .access { font-size: .84rem; }
+  .access.on { color: var(--ok); }
+  .empty { text-align: center; color: var(--muted); padding: 32px; }
+  .err { color: var(--danger); min-height: 1.2em; margin: 10px 0 0; font-size: .9rem; }
   .hidden { display: none !important; }
-  dialog { border: 1px solid var(--line); border-radius: 12px; padding: 24px; width: min(440px, 92vw); }
-  dialog::backdrop { background: rgba(20, 24, 31, .35); }
-  dialog h3 { margin: 0 0 4px; }
-  .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
-  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #1b1f24; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: .9rem; }
-  @media (max-width: 640px) { .hide-sm { display: none; } }
+  dialog { border: 1px solid var(--line); border-radius: 14px; padding: 26px; width: min(460px, 94vw); color: var(--text); }
+  dialog::backdrop { background: rgba(15, 27, 45, .45); }
+  dialog h3 { margin: 0 0 4px; color: var(--ink); }
+  .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 22px; }
+  .secret { font: 600 1.05rem ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--bg); border: 1px dashed var(--line); padding: 10px; border-radius: 8px; text-align: center; letter-spacing: .04em; }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 10px; font-size: .9rem; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+  footer { color: var(--muted); font-size: .8rem; text-align: center; padding: 0 0 28px; }
+  @media (max-width: 760px) {
+    .hide-sm { display: none; } .user .email { display: none; }
+    .wrap { padding: 0 14px; }
+    .brand b { font-size: .92rem; } .brand .long { display: none; }
+    .stats { grid-template-columns: 1fr 1fr; gap: 8px; } .stat { padding: 12px; } .stat b { font-size: 1.35rem; }
+    .toolbar input, .toolbar select, .toolbar button { max-width: none; width: 100%; } .toolbar .grow { display: none; }
+    header button { padding: 6px 10px; }
+    th, td { padding: 10px 6px; } td.name { white-space: normal; } .card { padding: 14px; }
+  }
 </style>
 </head>
 <body>
 <header><div class="wrap">
-  <h1>Member database</h1>
+  <div class="brand">
+    <div class="mark" aria-hidden="true">SEA</div>
+    <div><b><span class="long">Spanish Entrepreneurship Association</span><span class="short">Directorio</span></b><small class="long">Directorio de miembros</small></div>
+  </div>
   <div id="userBox" class="user hidden">
-    <span id="who"></span><span id="roleBadge" class="badge"></span>
-    <button id="logout">Sign out</button>
+    <span class="email" id="who"></span><span id="roleBadge" class="badge"></span>
+    <button id="logout">Salir</button>
   </div>
 </div></header>
 
 <main class="wrap">
   <section id="login" class="card login">
-    <h2>Sign in</h2>
+    <h2 id="loginTitle">Accede al directorio</h2>
+    <p class="lead" id="loginLead">La plataforma que une a los clubs de emprendimiento universitario de Madrid.</p>
     <form id="loginForm">
       <label for="email">Email</label>
       <input id="email" type="email" required autocomplete="username">
-      <label for="password">Password</label>
+      <label for="password">Contraseña</label>
       <input id="password" type="password" required autocomplete="current-password">
-      <button class="primary full" id="loginBtn">Sign in</button>
+      <button class="primary full" id="loginBtn">Entrar</button>
+    </form>
+    <form id="newPwForm" class="hidden">
+      <label for="newPw">Nueva contraseña</label>
+      <input id="newPw" type="password" required minlength="10" autocomplete="new-password">
+      <label for="newPw2">Repite la contraseña</label>
+      <input id="newPw2" type="password" required minlength="10" autocomplete="new-password">
+      <p class="muted" style="font-size:.82rem;margin:8px 0 0">Mínimo 10 caracteres, con mayúsculas, minúsculas y números.</p>
+      <button class="primary full" id="newPwBtn">Guardar y entrar</button>
     </form>
     <p id="loginErr" class="err" role="alert"></p>
   </section>
 
   <section id="app" class="hidden">
+    <h2 id="hello">Miembros</h2>
+    <p class="sub" id="viewNote"></p>
     <div class="stats" id="stats"></div>
     <div class="card">
-      <p id="viewNote" class="note"></p>
+      <div class="chips" id="clubChips" role="group" aria-label="Filtrar por club"></div>
       <div class="toolbar">
-        <input id="search" type="search" placeholder="Search members" aria-label="Search members">
+        <input id="search" type="search" placeholder="Buscar por nombre, email o cargo" aria-label="Buscar">
+        <select id="roleFilter" aria-label="Filtrar por rol"></select>
         <span class="grow"></span>
-        <button id="addBtn" class="primary hidden">Add member</button>
+        <button id="addBtn" class="primary hidden">Añadir miembro</button>
       </div>
-      <table>
-        <thead><tr id="headRow"></tr></thead>
-        <tbody id="rows"></tbody>
-      </table>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Nombre</th><th>Club</th><th class="hide-sm">Cargo</th><th>Rol</th>
+            <th class="hide-sm">Email</th><th class="hide-sm">Acceso</th><th></th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
       <p id="appErr" class="err" role="alert"></p>
     </div>
   </section>
 </main>
+<footer>SEA · Spanish Entrepreneurship Association · UC3M · UPM · ICADE · UCJC · UCM · UE · CUNEF</footer>
 
 <dialog id="editDlg">
-  <form id="editForm" method="dialog">
-    <h3 id="editTitle">Add member</h3>
-    <div id="editInputs"></div>
+  <form id="editForm">
+    <h3 id="editTitle">Añadir miembro</h3>
+    <label for="fName">Nombre y apellidos *</label><input id="fName" required maxlength="100">
+    <label for="fEmail">Email *</label><input id="fEmail" type="email" required maxlength="120">
+    <label for="fClub">Club *</label><select id="fClub"></select>
+    <label for="fPosition">Cargo</label><input id="fPosition" maxlength="80" placeholder="Presidencia, Tesorería, Eventos...">
+    <label for="fRole">Rol en la plataforma</label><select id="fRole"></select>
     <p id="editErr" class="err" role="alert"></p>
     <div class="row">
-      <button type="button" id="cancelBtn">Cancel</button>
-      <button class="primary" id="saveBtn">Save</button>
+      <button type="button" id="cancelBtn">Cancelar</button>
+      <button class="primary" id="saveBtn">Guardar</button>
     </div>
   </form>
 </dialog>
 
-<dialog id="delDlg">
-  <h3>Remove member?</h3>
-  <p id="delText" class="note"></p>
+<dialog id="confirmDlg">
+  <h3 id="confirmTitle"></h3>
+  <p id="confirmText" class="muted"></p>
   <div class="row">
-    <button type="button" id="delCancel">Cancel</button>
-    <button type="button" class="primary" style="background:var(--danger);border-color:var(--danger)" id="delOk">Remove</button>
+    <button type="button" id="confirmCancel">Cancelar</button>
+    <button type="button" class="danger-solid" id="confirmOk"></button>
   </div>
+</dialog>
+
+<dialog id="accessDlg">
+  <h3>Acceso creado</h3>
+  <p id="accessText" class="muted"></p>
+  <div id="accessSecret" class="secret hidden"></div>
+  <div class="row"><button type="button" class="primary" id="accessOk">Hecho</button></div>
 </dialog>
 
 <script src="config.js"></script>
@@ -124,65 +195,98 @@
 const { region, clientId, apiUrl } = window.APP_CONFIG;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const label = (k) => k.charAt(0).toUpperCase() + k.slice(1).replace(/[_-]/g, " ");
+const ROLE_LABEL = { "sea-admin": "Admin SEA", "club-admin": "Admin de club", "member": "Miembro" };
 let token = sessionStorage.getItem("idToken");
-let me = null, members = [], editingId = null, deletingId = null;
+let me = null, members = [], clubFilter = "", editingId = null, challenge = null, confirmAction = null;
 
 function toast(msg) {
-  const t = document.createElement("div"); t.className = "toast"; t.textContent = msg;
-  document.body.appendChild(t); setTimeout(() => t.remove(), 2500);
+  const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; t.setAttribute("role", "status");
+  document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
 }
 
-// Sign in straight against Cognito: no extra libraries needed.
-async function signIn(email, password) {
+// ---------- Sign-in straight against Cognito (no libraries) ----------
+async function cognito(target, payload) {
   const res = await fetch(`https://cognito-idp.${region}.amazonaws.com/`, {
     method: "POST",
-    headers: { "Content-Type": "application/x-amz-json-1.1", "X-Amz-Target": "AWSCognitoIdentityProviderService.InitiateAuth" },
-    body: JSON.stringify({ AuthFlow: "USER_PASSWORD_AUTH", ClientId: clientId, AuthParameters: { USERNAME: email, PASSWORD: password } }),
+    headers: { "Content-Type": "application/x-amz-json-1.1", "X-Amz-Target": "AWSCognitoIdentityProviderService." + target },
+    body: JSON.stringify(payload),
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.message || "Sign-in failed");
-  if (!data.AuthenticationResult) throw new Error("Extra step needed: " + data.ChallengeName);
-  return data.AuthenticationResult.IdToken;
+  if (!res.ok) {
+    const msg = { NotAuthorizedException: "Email o contraseña incorrectos.", UserNotFoundException: "Email o contraseña incorrectos.",
+      InvalidPasswordException: "La contraseña no cumple los requisitos.", TooManyRequestsException: "Demasiados intentos, espera un momento." }[data.__type?.split("#").pop()];
+    throw new Error(msg || data.message || "No se pudo iniciar sesión");
+  }
+  return data;
+}
+
+function finishSignIn(data) {
+  token = data.AuthenticationResult.IdToken;
+  sessionStorage.setItem("idToken", token);
+  $("password").value = ""; $("newPw").value = ""; $("newPw2").value = "";
+  return start();
 }
 
 async function api(method, path, body) {
   const res = await fetch(apiUrl + path, {
-    method,
-    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    method, headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
     body: body ? JSON.stringify(body) : undefined,
   });
-  if (res.status === 401) { logout(); throw new Error("Your session expired. Please sign in again."); }
+  if (res.status === 401) { logout(); throw new Error("Tu sesión ha caducado. Vuelve a entrar."); }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || data.message || res.statusText);
   return data;
 }
 
-function roleField() { return me.fields.find(f => f.options); }
-
-function badge(field, value) {
-  return `<span class="badge ${value === "admin" ? "admin" : ""}">${esc(value)}</span>`;
+// Mirrors the server rule (the server is what really enforces it).
+function canManage(m) {
+  if (!me) return false;
+  if (me.role === "sea-admin") return true;
+  if (me.role === "club-admin") return m.club === me.club && m.role !== "sea-admin";
+  return false;
 }
+const isMe = (m) => m.email && me.email && m.email.toLowerCase() === me.email;
 
+// ---------- Rendering ----------
 function render() {
   const q = $("search").value.trim().toLowerCase();
-  const shown = members.filter(m => !q || me.fields.some(f => String(m[f.key] ?? "").toLowerCase().includes(q)));
-  const rf = roleField();
+  const rf = $("roleFilter").value;
+  const shown = members.filter(m =>
+    (!clubFilter || m.club === clubFilter) && (!rf || m.role === rf) &&
+    (!q || [m.name, m.email, m.position].some(v => String(v ?? "").toLowerCase().includes(q))));
 
-  $("stats").innerHTML =
-    `<div class="stat"><b>${members.length}</b><span>Members in total</span></div>` +
-    (rf ? rf.options.map(o => `<div class="stat"><b>${members.filter(m => m[rf.key] === o).length}</b><span>${esc(label(o))}s</span></div>`).join("") : "");
+  const clubs = new Set(members.map(m => m.club));
+  const withAccess = members.filter(m => m.hasAccess).length;
+  const stats = [
+    [members.length, "Miembros en total"],
+    [clubs.size, "Clubs con miembros"],
+    [members.filter(m => m.role !== "member").length, "Administradores"],
+  ];
+  if (me.role === "member") stats.push([members.filter(m => m.club === me.club).length, "Miembros de tu club (" + me.club + ")"]);
+  else stats.push([withAccess, "Con acceso a la plataforma"]);
+  $("stats").innerHTML = stats.map(([n, l]) => `<div class="stat"><b>${n}</b><span>${esc(l)}</span></div>`).join("");
+
+  $("clubChips").innerHTML = [["", "Todos", members.length], ...me.clubs.map(c => [c, c, members.filter(m => m.club === c).length])]
+    .map(([v, l, n]) => `<button class="chip" data-club="${esc(v)}" aria-pressed="${clubFilter === v}">${esc(l)}<span class="n">${n}</span></button>`).join("");
 
   $("rows").innerHTML = shown.map(m => {
-    const mine = me.email && m.email && m.email.toLowerCase() === me.email.toLowerCase();
-    return "<tr>" + me.fields.map((f, i) => {
-      const v = f.options ? badge(f, m[f.key]) : esc(m[f.key]);
-      const cls = i > 1 ? ' class="hide-sm"' : "";
-      return `<td${cls}>${v}${i === 0 && mine ? '<span class="badge you">You</span>' : ""}</td>`;
-    }).join("") +
-    (me.isAdmin ? `<td class="actions"><button class="link" data-edit="${esc(m.id)}">Edit</button><button class="link danger" data-del="${esc(m.id)}">Remove</button></td>` : "") +
-    "</tr>";
-  }).join("") || `<tr><td class="empty" colspan="${me.fields.length + 1}">${members.length ? "No members match your search" : "No members yet"}</td></tr>`;
+    const manage = canManage(m) && !isMe(m);
+    const actions = canManage(m) ? [
+      `<button class="link" data-act="edit" data-id="${esc(m.id)}">Editar</button>`,
+      manage ? (m.hasAccess
+        ? `<button class="link danger" data-act="revoke" data-id="${esc(m.id)}">Quitar acceso</button>`
+        : `<button class="link" data-act="grant" data-id="${esc(m.id)}">Dar acceso</button>`) : "",
+      manage ? `<button class="link danger" data-act="del" data-id="${esc(m.id)}">Eliminar</button>` : "",
+    ].join("") : "";
+    return `<tr>
+      <td class="name"><b>${esc(m.name)}</b>${isMe(m) ? '<span class="badge you">Tú</span>' : ""}</td>
+      <td><span class="club-tag">${esc(m.club)}</span></td>
+      <td class="hide-sm muted">${esc(m.position) || "—"}</td>
+      <td><span class="badge r-${esc(m.role)}">${esc(ROLE_LABEL[m.role] || m.role)}</span></td>
+      <td class="hide-sm">${m.email ? esc(m.email) : '<span class="muted">Solo visible para su club</span>'}</td>
+      <td class="hide-sm access ${m.hasAccess ? "on" : "muted"}">${m.hasAccess ? "Sí" : "No"}</td>
+      <td class="actions">${actions}</td></tr>`;
+  }).join("") || `<tr><td class="empty" colspan="7">${members.length ? "Ningún miembro coincide con los filtros." : "Todavía no hay miembros."}</td></tr>`;
 }
 
 async function load() {
@@ -194,86 +298,127 @@ async function load() {
 async function start() {
   if (!token) return;
   try { me = await api("GET", "/me"); } catch (e) { $("loginErr").textContent = e.message; return; }
-  $("login").classList.add("hidden");
-  $("app").classList.remove("hidden");
-  $("userBox").classList.remove("hidden");
+  $("login").classList.add("hidden"); $("app").classList.remove("hidden"); $("userBox").classList.remove("hidden");
   $("who").textContent = me.email;
-  $("roleBadge").textContent = me.isAdmin ? "admin" : "member";
-  $("roleBadge").className = "badge" + (me.isAdmin ? " admin" : "");
-  $("addBtn").classList.toggle("hidden", !me.isAdmin);
-  $("viewNote").textContent = me.isAdmin
-    ? "You are an admin: you can add, edit and remove members."
-    : "You are a member: you can view the list. Ask an admin to make changes.";
-  $("headRow").innerHTML = me.fields.map((f, i) => `<th${i > 1 ? ' class="hide-sm"' : ""}>${esc(label(f.key))}</th>`).join("") +
-    (me.isAdmin ? "<th></th>" : "");
+  $("roleBadge").textContent = ROLE_LABEL[me.role] + (me.role !== "sea-admin" && me.club ? " · " + me.club : "");
+  $("roleBadge").className = "badge r-" + me.role;
+  $("addBtn").classList.toggle("hidden", me.role === "member");
+  $("hello").textContent = "Miembros de la SEA";
+  $("viewNote").textContent = {
+    "sea-admin": "Eres admin SEA: puedes gestionar los miembros de todos los clubs y dar o quitar acceso a la plataforma.",
+    "club-admin": `Eres admin del club ${me.club}: puedes gestionar los miembros de tu club. El resto del directorio es de solo lectura.`,
+    "member": `Eres miembro del club ${me.club}: puedes consultar el directorio. Para cambios, habla con el admin de tu club.`,
+  }[me.role];
+  $("roleFilter").innerHTML = `<option value="">Todos los roles</option>` + me.roles.slice().reverse().map(r => `<option value="${r}">${ROLE_LABEL[r]}</option>`).join("");
   load();
 }
 
 function logout() {
-  sessionStorage.removeItem("idToken"); token = null; me = null; members = [];
+  sessionStorage.removeItem("idToken"); token = null; me = null; members = []; clubFilter = "";
   $("app").classList.add("hidden"); $("userBox").classList.add("hidden"); $("login").classList.remove("hidden");
 }
 
-function openEditor(member) {
-  editingId = member ? member.id : null;
-  $("editTitle").textContent = member ? "Edit member" : "Add member";
+// ---------- Add / edit ----------
+function openEditor(m) {
+  editingId = m ? m.id : null;
+  $("editTitle").textContent = m ? "Editar miembro" : "Añadir miembro";
   $("editErr").textContent = "";
-  $("editInputs").innerHTML = me.fields.map((f, i) => {
-    const v = member ? member[f.key] ?? "" : "";
-    const id = "f_" + f.key;
-    const input = f.options
-      ? `<select id="${id}" data-key="${esc(f.key)}">${[...f.options].reverse().map(o => `<option ${o === v ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`
-      : `<input id="${id}" data-key="${esc(f.key)}" value="${esc(v)}" ${f.key === "email" ? 'type="email"' : ""} ${i === 0 ? "required" : ""}>`;
-    return `<label for="${id}">${esc(label(f.key))}${i === 0 ? " *" : ""}</label>${input}`;
-  }).join("");
-  $("editDlg").showModal();
-  $("editInputs").querySelector("input, select")?.focus();
+  const clubAdmin = me.role === "club-admin";
+  $("fClub").innerHTML = me.clubs.map(c => `<option>${esc(c)}</option>`).join("");
+  $("fRole").innerHTML = me.roles.filter(r => !(clubAdmin && r === "sea-admin")).map(r => `<option value="${r}">${ROLE_LABEL[r]}</option>`).join("");
+  $("fName").value = m?.name ?? ""; $("fEmail").value = m?.email ?? ""; $("fPosition").value = m?.position ?? "";
+  $("fClub").value = m?.club ?? (clubAdmin ? me.club : (clubFilter || me.clubs[0]));
+  $("fRole").value = m?.role ?? "member";
+  $("fClub").disabled = clubAdmin;
+  $("fEmail").disabled = !!m?.hasAccess;
+  $("fRole").disabled = !!m && isMe(m);
+  $("editDlg").showModal(); $("fName").focus();
 }
 
-$("loginForm").onsubmit = async (e) => {
-  e.preventDefault(); $("loginErr").textContent = ""; $("loginBtn").disabled = true;
-  try {
-    token = await signIn($("email").value.trim(), $("password").value);
-    sessionStorage.setItem("idToken", token);
-    $("password").value = "";
-    await start();
-  } catch (err) { $("loginErr").textContent = err.message; }
-  $("loginBtn").disabled = false;
-};
-$("logout").onclick = logout;
-$("search").oninput = render;
-$("addBtn").onclick = () => openEditor(null);
-$("cancelBtn").onclick = () => $("editDlg").close();
 $("editForm").onsubmit = async (e) => {
   e.preventDefault();
-  const body = {};
-  $("editInputs").querySelectorAll("[data-key]").forEach(el => body[el.dataset.key] = el.value);
+  const body = { name: $("fName").value, email: $("fEmail").value, club: $("fClub").value, position: $("fPosition").value, role: $("fRole").value };
   $("saveBtn").disabled = true;
   try {
     if (editingId) await api("PUT", "/members/" + encodeURIComponent(editingId), body);
     else await api("POST", "/members", body);
-    $("editDlg").close();
-    toast(editingId ? "Member updated" : "Member added");
-    await load();
+    $("editDlg").close(); toast(editingId ? "Miembro actualizado" : "Miembro añadido"); await load();
   } catch (err) { $("editErr").textContent = err.message; }
   $("saveBtn").disabled = false;
 };
-$("rows").onclick = (e) => {
-  const editId = e.target.dataset?.edit, delId = e.target.dataset?.del;
-  if (editId) openEditor(members.find(m => m.id === editId));
-  if (delId) {
-    deletingId = delId;
-    const m = members.find(x => x.id === delId);
-    $("delText").textContent = `${m?.[me.fields[0].key] ?? "This member"} will be removed from the list.`;
-    $("delDlg").showModal();
+
+function confirmBox(title, text, okLabel, action) {
+  $("confirmTitle").textContent = title; $("confirmText").textContent = text; $("confirmOk").textContent = okLabel;
+  confirmAction = action; $("confirmDlg").showModal();
+}
+$("confirmCancel").onclick = () => $("confirmDlg").close();
+$("confirmOk").onclick = async () => {
+  $("confirmOk").disabled = true;
+  try { await confirmAction(); } catch (err) { $("appErr").textContent = err.message; }
+  $("confirmOk").disabled = false; $("confirmDlg").close();
+};
+
+$("rows").onclick = async (e) => {
+  const { act, id } = e.target.dataset || {};
+  if (!act) return;
+  const m = members.find(x => x.id === id);
+  if (act === "edit") openEditor(m);
+  if (act === "del") confirmBox("¿Eliminar miembro?", `${m.name} (${m.club}) se eliminará del directorio${m.hasAccess ? " y perderá el acceso" : ""}.`, "Eliminar",
+    async () => { await api("DELETE", "/members/" + encodeURIComponent(id)); toast("Miembro eliminado"); await load(); });
+  if (act === "revoke") confirmBox("¿Quitar acceso?", `${m.name} ya no podrá entrar en la plataforma. Seguirá en el directorio.`, "Quitar acceso",
+    async () => { await api("DELETE", `/members/${encodeURIComponent(id)}/access`); toast("Acceso retirado"); await load(); });
+  if (act === "grant") {
+    try {
+      const r = await api("POST", `/members/${encodeURIComponent(id)}/access`);
+      if (r.temporaryPassword) {
+        $("accessText").textContent = `Modo demo: no se envían emails. Dale a ${m.name} esta contraseña temporal; al entrar con ${m.email} se le pedirá una nueva.`;
+        $("accessSecret").textContent = r.temporaryPassword; $("accessSecret").classList.remove("hidden");
+      } else {
+        $("accessText").textContent = `Hemos enviado a ${m.email} un email con su contraseña temporal. Al entrar se le pedirá una nueva.`;
+        $("accessSecret").classList.add("hidden");
+      }
+      $("accessDlg").showModal(); await load();
+    } catch (err) { $("appErr").textContent = err.message; }
   }
 };
-$("delCancel").onclick = () => $("delDlg").close();
-$("delOk").onclick = async () => {
-  try { await api("DELETE", "/members/" + encodeURIComponent(deletingId)); toast("Member removed"); await load(); }
-  catch (err) { $("appErr").textContent = err.message; }
-  $("delDlg").close();
+$("accessOk").onclick = () => { $("accessSecret").textContent = ""; $("accessDlg").close(); };
+
+// ---------- Wiring ----------
+$("loginForm").onsubmit = async (e) => {
+  e.preventDefault(); $("loginErr").textContent = ""; $("loginBtn").disabled = true;
+  try {
+    const data = await cognito("InitiateAuth", { AuthFlow: "USER_PASSWORD_AUTH", ClientId: clientId,
+      AuthParameters: { USERNAME: $("email").value.trim(), PASSWORD: $("password").value } });
+    if (data.ChallengeName === "NEW_PASSWORD_REQUIRED") {
+      challenge = { session: data.Session, username: data.ChallengeParameters.USER_ID_FOR_SRP };
+      $("loginForm").classList.add("hidden"); $("newPwForm").classList.remove("hidden");
+      $("loginTitle").textContent = "Elige tu contraseña"; $("loginLead").textContent = "Es tu primer acceso. Crea una contraseña nueva para continuar.";
+      $("newPw").focus();
+    } else if (data.AuthenticationResult) await finishSignIn(data);
+    else throw new Error("Paso de acceso no soportado: " + data.ChallengeName);
+  } catch (err) { $("loginErr").textContent = err.message; }
+  $("loginBtn").disabled = false;
 };
+$("newPwForm").onsubmit = async (e) => {
+  e.preventDefault(); $("loginErr").textContent = "";
+  if ($("newPw").value !== $("newPw2").value) { $("loginErr").textContent = "Las contraseñas no coinciden."; return; }
+  $("newPwBtn").disabled = true;
+  try {
+    const data = await cognito("RespondToAuthChallenge", { ChallengeName: "NEW_PASSWORD_REQUIRED", ClientId: clientId, Session: challenge.session,
+      ChallengeResponses: { USERNAME: challenge.username, NEW_PASSWORD: $("newPw").value } });
+    $("newPwForm").classList.add("hidden"); $("loginForm").classList.remove("hidden");
+    $("loginTitle").textContent = "Accede al directorio";
+    $("loginLead").textContent = "La plataforma que une a los clubs de emprendimiento universitario de Madrid.";
+    await finishSignIn(data);
+  } catch (err) { $("loginErr").textContent = err.message; }
+  $("newPwBtn").disabled = false;
+};
+$("logout").onclick = logout;
+$("search").oninput = render;
+$("roleFilter").onchange = render;
+$("clubChips").onclick = (e) => { const b = e.target.closest("[data-club]"); if (b) { clubFilter = b.dataset.club; render(); } };
+$("addBtn").onclick = () => openEditor(null);
+$("cancelBtn").onclick = () => $("editDlg").close();
 start();
 </script>
 </body>

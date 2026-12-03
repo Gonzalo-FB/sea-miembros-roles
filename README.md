@@ -1,79 +1,86 @@
-# Member database with roles (AWS)
+# SEA · Directorio de miembros
 
-A small web app where people sign in, **admins** add, edit and remove members, and **members** can only view the list.
+Member database with roles for **SEA (Spanish Entrepreneurship Association)**, the platform that brings together
+the university entrepreneurship clubs of Madrid: UC3M, UPM, ICADE, UCJC, UCM, Universidad Europea and CUNEF.
+Built on AWS, serverless, in Spanish.
 
-Features: sign-in with roles (Cognito groups), member list with search, counts per role, add and edit in a pop-up form,
-remove with confirmation, "You" marker on your own record, input checks (required first field, valid email),
-who created or last edited each record, and a layout that works on a phone.
+## What it does
 
-Two kinds of "role" (keep them apart when you explain it):
-- **Login role** = the Cognito group (`admin` or `member`). It decides what you may do. Only this is enforced, on the server.
-- **Role field** on a member record = information shown in the list.
+| Role (login) | Can do |
+|---|---|
+| **Admin SEA** (`sea-admin`) | Manage members of every club, name club admins and SEA admins, give or remove platform access |
+| **Admin de club** (`club-admin`) | Manage the members of **their own club** only (add, edit, remove, give or remove access). Cannot touch SEA admins or create them |
+| **Miembro** (`member`) | View the directory. Sees emails only for their own club |
+
+Features: sign-in with Cognito, first-login "choose your password" step, directory with filter by club and role,
+search, counts, add and edit in a dialog, remove and revoke with confirmation, "Tú" marker, audit fields
+(`createdBy`, `updatedBy`, `accessGivenBy`), phone-friendly layout. Every rule is enforced on the server;
+the page only hides buttons you can't use.
+
+**Giving access**: a member record can exist without a login. "Dar acceso" creates the Cognito login with the
+record's role and club. With `DEMO_MODE=1` (default) no email is sent and the temporary password is shown on
+screen; with `DEMO_MODE=0` Cognito emails it. Changing someone's role or club updates their login too.
+
+## How it works
 
 ```
-Browser (web/index.html, hosted on Amplify)
-   | 1. email + password  ->  Amazon Cognito  ->  login token (says: admin or member)
-   | 2. request + token   ->  API Gateway (HTTP API) checks the token
-   |                             -> AWS Lambda (lambda/index.mjs) applies the role rules
-   |                                  -> Amazon DynamoDB table (the member list)
+Browser (web/index.html on Amplify Hosting)
+  1. email + password ──> Amazon Cognito ──> ID token (groups = role, custom:club = club)
+  2. request + token  ──> API Gateway HTTP API (JWT authorizer: rejects missing/invalid tokens)
+                             └─> AWS Lambda (lambda/index.mjs): role + club permission checks
+                                   ├─> Amazon DynamoDB: member records
+                                   └─> Cognito admin API: create/remove logins, sync role and club
 ```
 
 ## AWS services used
 
 | Service | Why |
 |---|---|
-| Amazon Cognito | Sign-in, with groups `admin` and `member` as roles |
-| Amazon API Gateway (HTTP API, JWT authorizer) | Only lets requests with a valid Cognito token through |
-| AWS Lambda (Node.js 22, arm64) | The rules: everyone signed in can view, only admins can add, edit, remove |
-| Amazon DynamoDB (on-demand) | Stores the members |
+| Amazon Cognito | Sign-in; groups `sea-admin`, `club-admin`, `member`; custom attribute `club` |
+| Amazon API Gateway (HTTP API + JWT authorizer) | Only signed-in requests reach the code |
+| AWS Lambda (Node.js 22, arm64) | Permission rules and data access |
+| Amazon DynamoDB (on-demand) | Member records |
 | AWS Amplify Hosting | Public https website |
-| AWS IAM | One role so the Lambda may use only its table and its logs |
-| Amazon CloudWatch Logs | Lambda error logs |
+| AWS IAM | One role: the Lambda may only use its table, its logs and its own user pool |
+| Amazon CloudWatch Logs | Lambda logs |
 
 Region: eu-north-1 (Stockholm). Cost for a demo: $0 (free tier).
 
-## Use it
+## Deploy, test, delete
 
 ```bash
-P=myname ./deploy.sh      # create everything (about 2 minutes), prints the website link
-./test.sh                 # 18 automatic checks: logins, roles, CORS, website
-./deploy.sh web           # after editing web/index.html
-./deploy.sh code          # after editing lambda/index.mjs
-P=myname ./teardown.sh    # delete everything and check nothing is left
+P=sea ./deploy.sh        # create everything (about 2 minutes), prints the link
+./test.sh                # 40+ end-to-end checks of every role and rule
+./deploy.sh web          # after editing web/index.html
+./deploy.sh code         # after editing lambda/index.mjs
+P=sea ./teardown.sh      # delete everything and check nothing is left
 ```
 
-Needs: AWS CLI v2 signed in with profile `hackathon` (the script opens the sign-in page if it has expired), plus `zip`, `curl`, `openssl`, `jq`.
+Options: `CLUBS="UC3M,UPM,..."`, `DEMO_MODE=0` (real invitation emails), `SEED_DEMO=0` (no made-up demo members),
+`SKIP_HOSTING=1` (no public site). Needs AWS CLI v2 with profile `hackathon` (the script opens the sign-in page if
+it has expired), plus `zip`, `curl`, `openssl`, `jq`.
 
-**Change the member fields** without touching code: `FIELDS="name,email,team,role:admin|member" P=myname ./deploy.sh`
-(first field is required, `key:a|b` makes a drop-down). To change fields after deploying: `FIELDS=... ./deploy.sh code`.
-
-Test logins (`admin@example.com`, `member@example.com`) are created with random passwords in `test-users.txt`, which is never committed.
-
-## Files
-
-- `deploy.sh`, `teardown.sh`, `test.sh`: create, delete, check
-- `lambda/index.mjs`: API rules
-- `web/index.html`: the page (`web/config.js` is written by deploy.sh and holds only public IDs)
-- `EVENT-CHECKLIST.md`: step-by-step plan and prompts for the hackathon
+Test logins (`sea-admin@`, `club-admin@` (UC3M), `member@` (UC3M), `upm-admin@` (UPM), all `@example.com`) get
+random passwords in `test-users.txt`, which is never committed. Demo members are made-up people with
+`@example.com` addresses.
 
 ## API
 
 All routes need `Authorization: Bearer <Cognito ID token>`.
 
-| Route | Who | What |
-|---|---|---|
-| `GET /me` | everyone signed in | your email, groups, and the field list |
-| `GET /members` | everyone signed in | all members |
-| `POST /members` | admin | add a member |
-| `PUT /members/{id}` | admin | edit a member |
-| `DELETE /members/{id}` | admin | remove a member |
+| Route | Who |
+|---|---|
+| `GET /me` | everyone: your role, club, clubs list |
+| `GET /members` | everyone (members get other clubs' emails blanked) |
+| `POST /members` | sea-admin, club-admin (own club) |
+| `PUT /members/{id}` | sea-admin, club-admin (own club, not sea-admins) |
+| `DELETE /members/{id}` | same as edit; not yourself |
+| `POST /members/{id}/access` | same as edit: create login |
+| `DELETE /members/{id}/access` | same as edit; not yourself: remove login |
 
-## Add a real person as admin or member
+## Files
 
-```bash
-aws cognito-idp admin-create-user --user-pool-id <POOL_ID from state.env> --username person@example.com \
-  --user-attributes Name=email,Value=person@example.com Name=email_verified,Value=true
-aws cognito-idp admin-add-user-to-group --user-pool-id <POOL_ID> --username person@example.com --group-name admin
-```
-Cognito emails them a temporary password (the page does not handle the "choose a new password" step,
-so for a demo set one with `admin-set-user-password --permanent`).
+- `deploy.sh`, `teardown.sh`, `test.sh`
+- `lambda/index.mjs`: API and permission rules
+- `web/index.html`: the whole front end, no libraries (`web/config.js` is written by deploy.sh, public IDs only)
+- `EVENT-CHECKLIST.md`: plan and prompts for the hackathon

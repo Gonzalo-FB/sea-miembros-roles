@@ -1,4 +1,4 @@
-# Event checklist: member database with roles
+# Event checklist: SEA member database with roles
 
 Fri 4 Dec 2026, 18:00 to 20:00. Open Claude Code in the `~/hackathon` folder.
 
@@ -17,11 +17,11 @@ Fri 4 Dec 2026, 18:00 to 20:00. Open Claude Code in the `~/hackathon` folder.
 
 | Piece | AWS service |
 |---|---|
-| Sign-in, roles admin and member | Amazon Cognito (user pool + 2 groups) |
+| Sign-in, roles Admin SEA / Admin de club / Miembro | Amazon Cognito (user pool, 3 groups, custom attribute `club`) |
 | Member list | Amazon DynamoDB (on-demand table) |
-| Role rules (admin adds, edits, removes; member views) | AWS Lambda (Node.js 22) |
+| Permission rules per role and club, creating logins | AWS Lambda (Node.js 22) |
 | Only signed-in requests get through | Amazon API Gateway HTTP API with JWT authorizer |
-| Lambda permission (only its table + logs) | AWS IAM (one role) |
+| Lambda permission (only its table, logs and user pool) | AWS IAM (one role) |
 | Public website | AWS Amplify Hosting (zip upload, no GitHub needed) |
 
 Region eu-north-1 for everything. Cost $0.
@@ -50,16 +50,15 @@ get-caller-identity with profile hackathon; if the sign-in expired, run
 
 **A2 (deploy)**
 ```
-Here is the SEA brief: [paste]. Pick the member fields it needs (keep role:admin|member).
 I approve these resources with prefix "sea": Cognito pool, DynamoDB table, Lambda,
-HTTP API, the one IAM role limited to that table and its logs, and a public Amplify
-website. Run FIELDS="..." P=sea ./deploy.sh then ./test.sh, then test the page in your
-built-in browser on 127.0.0.1 as admin and member. Give me the website link.
+HTTP API, the one IAM role limited to that table, its logs and that user pool, and a
+public Amplify website. Run P=sea ./deploy.sh then ./test.sh, then check the page in your
+built-in browser on 127.0.0.1 as sea-admin, club-admin and member. Give me the link.
 ```
 
 **A3 (extras, one at a time)**
 ```
-Add [feature from the brief, e.g. "search box" / "edit a member" / "admin can change a role"].
+Add [feature, e.g. "export the club's members to CSV" / "member profile page" / "activity log"].
 Keep it simple, update test.sh, run ./deploy.sh code and/or ./deploy.sh web, then ./test.sh.
 ```
 
@@ -91,26 +90,35 @@ Confirm it's not root. Then create .gitignore with: state.env, test-users.txt, *
 
 **B2 (backend plan + approval)**
 ```
-We're building a member database with roles for this brief: [paste]. Fields: [list].
-Design: Cognito user pool (tier LITE, email sign-in, admin-only sign-up, groups admin and
-member, app client without secret with ALLOW_USER_PASSWORD_AUTH), DynamoDB on-demand table
-with key "id", one Node.js 22 arm64 Lambda, an HTTP API with a Cognito JWT authorizer
-(audience = app client id) and CORS for *, routes GET /me, GET /members, POST /members,
-PUT /members/{id}, DELETE /members/{id}. The Lambda reads roles from the token claim
-cognito:groups (it arrives as a string like "[admin member]"): admins can add, edit and
-remove, members only view.
+We're building SEA's member database with roles (SEA = Spanish Entrepreneurship Association,
+clubs UC3M, UPM, ICADE, UCJC, UCM, UE, CUNEF). Spanish UI.
+Data: member records with name, email, club, position (cargo), role, hasAccess.
+Roles = Cognito groups: sea-admin (manages all clubs), club-admin (manages only own club,
+cannot touch or create sea-admins), member (views; sees emails only of own club).
+Design: Cognito user pool (tier LITE, email sign-in, admin-only sign-up, custom attribute
+"club", the 3 groups, app client without secret with ALLOW_USER_PASSWORD_AUTH), DynamoDB
+on-demand table with key "id", one Node.js 22 arm64 Lambda, an HTTP API with a Cognito JWT
+authorizer (audience = app client id) and CORS for *, routes GET /me, GET /members,
+POST /members, PUT /members/{id}, DELETE /members/{id}, POST and DELETE /members/{id}/access
+(create or remove the Cognito login for that member, keeping group and club in sync).
+The Lambda reads cognito:groups (arrives as a string like "[club-admin]") and custom:club
+from the token. All rules are checked on the server.
 Write it as one bash script deploy.sh using the AWS CLI, prefix "sea", tag Project=sea,
 saving every ID to state.env, and a teardown.sh that deletes everything by name and checks
 nothing is left. I approve: Cognito pool, DynamoDB table, Lambda, HTTP API, one IAM role
-for the Lambda limited to that table and its log group, and a public Amplify website.
+for the Lambda limited to that table, its log group and admin actions on that user pool,
+and a public Amplify website.
 ```
 
 **B3 (known traps, paste with B2 or right after)**
 ```
 Avoid these known problems: (1) a new IAM role can't be used by Lambda for a few seconds,
-so wait and retry create-function up to 8 times; (2) create test users admin@example.com
-and member@example.com with admin-set-user-password --permanent so there's no "new password
-required" step, random passwords saved only in test-users.txt; (3) let the HTTP API's CORS
+so wait and retry create-function up to 8 times; (2) create test users sea-admin@, club-admin@
+(UC3M), member@ (UC3M), upm-admin@ (UPM), all @example.com, with admin-set-user-password
+--permanent, random passwords saved only in test-users.txt, plus their member records;
+(2b) the page must handle NEW_PASSWORD_REQUIRED (RespondToAuthChallenge with USERNAME =
+ChallengeParameters.USER_ID_FOR_SRP) for people given access later; (2c) pass Lambda env
+vars as JSON because the clubs list has commas; (3) let the HTTP API's CORS
 settings answer the browser's OPTIONS pre-check, don't add an OPTIONS route; (4) the web
 page is one plain HTML file with no libraries, signing in by calling Cognito InitiateAuth
 with fetch and sending the IdToken as "Authorization: Bearer"; (5) host it with Amplify
@@ -125,8 +133,10 @@ Give me the website link.
 
 **B5 (test)**
 ```
-Write test.sh that signs in as both test users and checks: no token gets 401, admin can add,
-edit and remove, member can view but gets 403 on add, edit and remove, CORS pre-check gets 204, website
+Write test.sh that signs in as the 4 test users and checks: no token gets 401, sea-admin can
+manage any club, club-admin only own club and never sea-admins, member only views and sees
+other clubs' emails blank, give access then first login with new password works, role change
+reaches the login, remove access blocks login, CORS pre-check gets 204, website
 returns 200. Run it, then test the page in your built-in browser on 127.0.0.1 as both users.
 ```
 
@@ -154,7 +164,8 @@ Run P=sea ./teardown.sh and show me that nothing named sea- is left in eu-north-
 4. **Making the website public needs your yes.** Fix: in prompts A2 and B2.
 5. **Playwright (browser test tool) isn't installed on your Mac.** Fix: Claude tests the page with its built-in browser at 127.0.0.1.
 6. **Deleting a DynamoDB table takes a few seconds**, so building again straight away could clash with the old table. Precaution: teardown waits until it is really gone, and deploy refuses to start if anything with the same name exists.
-7. **The AWS "find by tag" list shows deleted things for a few minutes.** Not a real problem: asking each service directly is the true answer, and teardown checks that way.
+7. **Lists with commas clash with the AWS CLI short format** (the clubs list in the Lambda settings). Precaution: settings are passed as JSON.
+8. **The AWS "find by tag" list shows deleted things for a few minutes.** Not a real problem: asking each service directly is the true answer, and teardown checks that way.
 
 ## Practice log
 

@@ -1,48 +1,90 @@
 #!/usr/bin/env bash
-# End-to-end test: signs in as admin and as member and checks what each may do.
+# End-to-end test against the deployed app: signs in with each role and checks what each may do.
+# Needs DEMO_MODE=1 deploy (the default) for the "give access" checks.
 set -uo pipefail
 cd "$(dirname "$0")"
 [[ -f state.env ]] || { echo "Nothing deployed (no state.env)"; exit 1; }
 source state.env
 REGION=eu-north-1
 pass=0; fail=0
-check() { if [[ "$2" == "$3" ]]; then echo "PASS $1"; pass=$((pass+1)); else echo "FAIL $1 (got $2, want $3)"; fail=$((fail+1)); fi; }
-
-token() {
-  local email pw
-  read -r _ email pw < <(grep "^$1 " test-users.txt)
-  curl -s "https://cognito-idp.$REGION.amazonaws.com/" \
-    -H "Content-Type: application/x-amz-json-1.1" \
-    -H "X-Amz-Target: AWSCognitoIdentityProviderService.InitiateAuth" \
-    -d "{\"AuthFlow\":\"USER_PASSWORD_AUTH\",\"ClientId\":\"$CLIENT_ID\",\"AuthParameters\":{\"USERNAME\":\"$email\",\"PASSWORD\":\"$pw\"}}" \
-    | jq -r .AuthenticationResult.IdToken
-}
+check() { if [[ "$2" == "$3" ]]; then echo "PASS $1"; pass=$((pass+1)); else echo "FAIL $1 (got '$2', want '$3')"; fail=$((fail+1)); fi; }
+idp() { curl -s "https://cognito-idp.$REGION.amazonaws.com/" -H "Content-Type: application/x-amz-json-1.1" -H "X-Amz-Target: AWSCognitoIdentityProviderService.$1" -d "$2"; }
+login() { idp InitiateAuth "{\"AuthFlow\":\"USER_PASSWORD_AUTH\",\"ClientId\":\"$CLIENT_ID\",\"AuthParameters\":{\"USERNAME\":\"$1\",\"PASSWORD\":\"$2\"}}"; }
+token_for() { local e p; read -r _ e p < <(grep "^$1 " test-users.txt); login "$e" "$p" | jq -r .AuthenticationResult.IdToken; }
 code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+call() { local t=$1 m=$2 path=$3; shift 3; curl -s -X "$m" -H "Authorization: Bearer $t" -H "Content-Type: application/json" "$@" "$API_URL$path"; }
+callc() { local t=$1 m=$2 path=$3; shift 3; code -X "$m" -H "Authorization: Bearer $t" -H "Content-Type: application/json" "$@" "$API_URL$path"; }
+long() { [[ ${#1} -gt 100 ]] && echo yes || echo no; }
 
-ADMIN=$(token admin); MEMBER=$(token member)
-check "admin can sign in"  "$([[ ${#ADMIN} -gt 100 ]] && echo yes)" yes
-check "member can sign in" "$([[ ${#MEMBER} -gt 100 ]] && echo yes)" yes
+echo "-- signing in"
+SEA=$(token_for sea-admin); CLUB=$(token_for club-admin); MEM=$(token_for member); UPM=$(token_for upm-admin)
+check "sea-admin can sign in" "$(long "$SEA")" yes
+check "club-admin UC3M can sign in" "$(long "$CLUB")" yes
+check "member UC3M can sign in" "$(long "$MEM")" yes
+check "club-admin UPM can sign in" "$(long "$UPM")" yes
 
-check "no login is refused" "$(code "$API_URL/members")" 401
-check "admin /me says admin" "$(curl -s -H "Authorization: Bearer $ADMIN" "$API_URL/me" | jq -r .isAdmin)" true
-check "member /me says not admin" "$(curl -s -H "Authorization: Bearer $MEMBER" "$API_URL/me" | jq -r .isAdmin)" false
+echo "-- who am I"
+check "no token is refused" "$(code "$API_URL/members")" 401
+check "sea-admin role" "$(call "$SEA" GET /me | jq -r .role)" sea-admin
+check "club-admin role + club" "$(call "$CLUB" GET /me | jq -r '.role + "/" + .club')" club-admin/UC3M
+check "member role + club" "$(call "$MEM" GET /me | jq -r '.role + "/" + .club')" member/UC3M
 
-NEW=$(curl -s -X POST -H "Authorization: Bearer $ADMIN" -H "Content-Type: application/json" \
-  -d '{"name":"Test Person","email":"test@example.com","role":"member"}' "$API_URL/members")
+echo "-- viewing"
+check "member can view the directory" "$([[ $(call "$MEM" GET /members | jq length) -ge 4 ]] && echo yes)" yes
+check "member sees other clubs' emails hidden" "$(call "$MEM" GET /members | jq -r '[.[]|select(.club=="UPM")][0].email')" ""
+check "member sees own club's emails" "$(call "$MEM" GET /members | jq -r '[.[]|select(.club=="UC3M" and .email!="")]|length>0')" true
+
+echo "-- adding"
+U="test.$(date +%s)@example.com"
+NEW=$(call "$SEA" POST /members -d "{\"name\":\"Prueba Test\",\"email\":\"$U\",\"club\":\"UPM\",\"position\":\"Eventos\",\"role\":\"member\"}")
 ID=$(echo "$NEW" | jq -r .id)
-check "admin can add" "$([[ ${#ID} -eq 36 ]] && echo yes)" yes
-check "member can view list" "$(curl -s -H "Authorization: Bearer $MEMBER" "$API_URL/members" | jq --arg id "$ID" '[.[]|select(.id==$id)]|length')" 1
-check "admin can edit" "$(curl -s -X PUT -H "Authorization: Bearer $ADMIN" -H "Content-Type: application/json" \
-  -d '{"name":"Test Person 2","email":"test@example.com","role":"admin"}' "$API_URL/members/$ID" | jq -r '.name + "/" + .role')" "Test Person 2/admin"
-check "member cannot edit" "$(code -X PUT -H "Authorization: Bearer $MEMBER" -H "Content-Type: application/json" -d '{"name":"x"}' "$API_URL/members/$ID")" 403
-check "editing unknown member gives 404" "$(code -X PUT -H "Authorization: Bearer $ADMIN" -H "Content-Type: application/json" -d '{"name":"x"}' "$API_URL/members/nope")" 404
-check "bad email is refused" "$(code -X POST -H "Authorization: Bearer $ADMIN" -H "Content-Type: application/json" -d '{"name":"x","email":"not-an-email"}' "$API_URL/members")" 400
-check "missing name is refused" "$(code -X POST -H "Authorization: Bearer $ADMIN" -H "Content-Type: application/json" -d '{"email":"a@b.co"}' "$API_URL/members")" 400
-check "member cannot add" "$(code -X POST -H "Authorization: Bearer $MEMBER" -H "Content-Type: application/json" -d '{"name":"x"}' "$API_URL/members")" 403
-check "member cannot remove" "$(code -X DELETE -H "Authorization: Bearer $MEMBER" "$API_URL/members/$ID")" 403
-check "admin can remove" "$(code -X DELETE -H "Authorization: Bearer $ADMIN" "$API_URL/members/$ID")" 200
-check "browser preflight (CORS) ok" "$(code -X OPTIONS -H 'Origin: https://example.com' -H 'Access-Control-Request-Method: PUT' -H 'Access-Control-Request-Headers: authorization,content-type' "$API_URL/members")" 204
+check "sea-admin can add to any club" "$(echo "$NEW" | jq -r .club)" UPM
+check "duplicate email refused" "$(callc "$SEA" POST /members -d "{\"name\":\"X\",\"email\":\"$U\",\"club\":\"UPM\"}")" 409
+check "bad email refused" "$(callc "$SEA" POST /members -d '{"name":"X","email":"nope","club":"UPM"}')" 400
+check "unknown club refused" "$(callc "$SEA" POST /members -d '{"name":"X","email":"x1@example.com","club":"MIT"}')" 400
+check "member cannot add" "$(callc "$MEM" POST /members -d '{"name":"X","email":"x2@example.com","club":"UC3M"}')" 403
+check "club-admin cannot create a sea-admin" "$(callc "$CLUB" POST /members -d '{"name":"X","email":"x3@example.com","club":"UC3M","role":"sea-admin"}')" 400
+C=$(call "$CLUB" POST /members -d "{\"name\":\"Club Test\",\"email\":\"x4.$(date +%s)@example.com\",\"club\":\"UPM\"}")
+check "club-admin adds always go to own club" "$(echo "$C" | jq -r .club)" UC3M
+CID=$(echo "$C" | jq -r .id)
 
+echo "-- editing"
+check "club-admin UC3M cannot edit a UPM member" "$(callc "$CLUB" PUT "/members/$ID" -d "{\"name\":\"Hack\",\"email\":\"$U\",\"club\":\"UPM\"}")" 403
+check "club-admin UPM can edit own club member" "$(call "$UPM" PUT "/members/$ID" -d "{\"name\":\"Prueba Editada\",\"email\":\"$U\",\"club\":\"UPM\",\"position\":\"Tesorería\"}" | jq -r '.name + "/" + .position')" "Prueba Editada/Tesorería"
+check "member cannot edit" "$(callc "$MEM" PUT "/members/$ID" -d "{\"name\":\"X\",\"email\":\"$U\",\"club\":\"UPM\"}")" 403
+check "editing unknown member gives 404" "$(callc "$SEA" PUT /members/nope -d '{"name":"X","email":"x@example.com","club":"UPM"}')" 404
+SEA_ID=$(call "$SEA" GET /members | jq -r '.[]|select(.email=="sea-admin@example.com").id')
+check "club-admin cannot edit a sea-admin" "$(callc "$CLUB" PUT "/members/$SEA_ID" -d '{"name":"X","email":"sea-admin@example.com","club":"UC3M"}')" 403
+check "nobody can change their own role" "$(callc "$SEA" PUT "/members/$SEA_ID" -d '{"name":"Admin SEA","email":"sea-admin@example.com","club":"UC3M","role":"member"}')" 400
+
+echo "-- login access"
+check "member cannot give access" "$(callc "$MEM" POST "/members/$ID/access")" 403
+check "club-admin UC3M cannot give access to UPM member" "$(callc "$CLUB" POST "/members/$ID/access")" 403
+G=$(call "$UPM" POST "/members/$ID/access")
+TMP=$(echo "$G" | jq -r .temporaryPassword)
+check "club-admin UPM gives access (demo password shown)" "$([[ ${#TMP} -ge 12 ]] && echo yes)" yes
+check "giving access twice refused" "$(callc "$UPM" POST "/members/$ID/access")" 409
+CH=$(login "$U" "$TMP")
+check "first login asks for a new password" "$(echo "$CH" | jq -r .ChallengeName)" NEW_PASSWORD_REQUIRED
+NEWPW="Nueva$(openssl rand -hex 4)Pw1"
+R=$(idp RespondToAuthChallenge "{\"ChallengeName\":\"NEW_PASSWORD_REQUIRED\",\"ClientId\":\"$CLIENT_ID\",\"Session\":$(echo "$CH" | jq .Session),\"ChallengeResponses\":{\"USERNAME\":$(echo "$CH" | jq .ChallengeParameters.USER_ID_FOR_SRP),\"NEW_PASSWORD\":\"$NEWPW\"}}")
+NT=$(echo "$R" | jq -r .AuthenticationResult.IdToken)
+check "new user is a UPM member" "$(call "$NT" GET /me | jq -r '.role + "/" + .club')" member/UPM
+call "$UPM" PUT "/members/$ID" -d "{\"name\":\"Prueba Editada\",\"email\":\"$U\",\"club\":\"UPM\",\"role\":\"club-admin\"}" >/dev/null
+NT2=$(login "$U" "$NEWPW" | jq -r .AuthenticationResult.IdToken)
+check "role change reaches the login" "$(call "$NT2" GET /me | jq -r .role)" club-admin
+check "cannot change email of someone with access" "$(callc "$SEA" PUT "/members/$ID" -d '{"name":"X","email":"other@example.com","club":"UPM"}')" 400
+check "remove access" "$(call "$SEA" DELETE "/members/$ID/access" | jq -r .hasAccess)" false
+check "after removing access, login fails" "$(login "$U" "$NEWPW" | jq -r '.__type // "ok"' | sed 's/.*#//')" UserNotFoundException
+
+echo "-- removing"
+check "member cannot remove" "$(callc "$MEM" DELETE "/members/$ID")" 403
+check "cannot remove yourself" "$(callc "$SEA" DELETE "/members/$SEA_ID")" 400
+check "club-admin UPM can remove own club member" "$(callc "$UPM" DELETE "/members/$ID")" 200
+check "club-admin removes own test member" "$(callc "$CLUB" DELETE "/members/$CID")" 200
+
+echo "-- browser and website"
+check "CORS pre-check ok" "$(code -X OPTIONS -H 'Origin: https://example.com' -H 'Access-Control-Request-Method: PUT' -H 'Access-Control-Request-Headers: authorization,content-type' "$API_URL/members/x")" 204
 if [[ -n "${APP_ID:-}" ]]; then
   check "website is online" "$(code "https://main.$APP_ID.amplifyapp.com/")" 200
   check "website has config" "$(curl -s "https://main.$APP_ID.amplifyapp.com/config.js" | grep -c "$CLIENT_ID")" 1
