@@ -1,9 +1,9 @@
 // Member API. API Gateway checks the Cognito login token before calling this,
 // so every request here comes from a signed-in user.
-// Roles = Cognito groups in the token: "admin" can add/remove, "member" can view.
+// Roles = Cognito groups in the token: "admin" can add, edit and remove, "member" can view.
 // Which fields a record has is set by the FIELDS env var, e.g. "name,email,role:admin|member".
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient, ScanCommand, PutCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBDocumentClient, ScanCommand, GetCommand, PutCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
 import { randomUUID } from "node:crypto";
 
 const db = DynamoDBDocumentClient.from(new DynamoDBClient({}));
@@ -19,6 +19,25 @@ const reply = (statusCode, body) => ({
   body: JSON.stringify(body),
 });
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Turns a request body into clean field values, or returns an error message.
+function cleanFields(body) {
+  const out = {};
+  for (const { key, options } of FIELDS) {
+    let v = String(body[key] ?? "").trim().slice(0, 200);
+    if (options && !options.includes(v)) v = options[options.length - 1];
+    if (key === "email" && v && !EMAIL_RE.test(v)) return { error: "That email doesn't look right" };
+    out[key] = v;
+  }
+  if (!out[FIELDS[0].key]) return { error: `${FIELDS[0].key} is required` };
+  return { values: out };
+}
+
+function parse(event) {
+  try { return JSON.parse(event.body || "{}"); } catch { return null; }
+}
+
 // The HTTP API passes groups as a string like "[admin member]".
 function groupsOf(event) {
   const raw = event.requestContext?.authorizer?.jwt?.claims?.["cognito:groups"];
@@ -30,13 +49,13 @@ function groupsOf(event) {
 export const handler = async (event) => {
   const groups = groupsOf(event);
   const isAdmin = groups.includes("admin");
+  const who = event.requestContext?.authorizer?.jwt?.claims?.email || "unknown";
   if (!isAdmin && !groups.includes("member")) return reply(403, { error: "You are not in any group" });
 
   try {
     switch (event.routeKey) {
       case "GET /me": {
-        const c = event.requestContext.authorizer.jwt.claims;
-        return reply(200, { email: c.email, groups, isAdmin, fields: FIELDS });
+        return reply(200, { email: who, groups, isAdmin, fields: FIELDS });
       }
       case "GET /members": {
         const items = [];
@@ -52,17 +71,26 @@ export const handler = async (event) => {
       }
       case "POST /members": {
         if (!isAdmin) return reply(403, { error: "Only admins can add members" });
-        let body;
-        try { body = JSON.parse(event.body || "{}"); } catch { return reply(400, { error: "Bad JSON" }); }
-        const item = { id: randomUUID(), createdAt: new Date().toISOString() };
-        for (const { key, options } of FIELDS) {
-          let v = String(body[key] ?? "").trim().slice(0, 200);
-          if (options && !options.includes(v)) v = options[options.length - 1];
-          if (v) item[key] = v;
-        }
-        if (!item[FIELDS[0].key]) return reply(400, { error: `${FIELDS[0].key} is required` });
+        const body = parse(event);
+        if (!body) return reply(400, { error: "Bad JSON" });
+        const { values, error } = cleanFields(body);
+        if (error) return reply(400, { error });
+        const item = { id: randomUUID(), ...values, createdAt: new Date().toISOString(), createdBy: who };
         await db.send(new PutCommand({ TableName: TABLE, Item: item }));
         return reply(201, item);
+      }
+      case "PUT /members/{id}": {
+        if (!isAdmin) return reply(403, { error: "Only admins can edit members" });
+        const body = parse(event);
+        if (!body) return reply(400, { error: "Bad JSON" });
+        const { values, error } = cleanFields(body);
+        if (error) return reply(400, { error });
+        const id = event.pathParameters.id;
+        const old = await db.send(new GetCommand({ TableName: TABLE, Key: { id } }));
+        if (!old.Item) return reply(404, { error: "Member not found" });
+        const item = { ...old.Item, ...values, id, updatedAt: new Date().toISOString(), updatedBy: who };
+        await db.send(new PutCommand({ TableName: TABLE, Item: item }));
+        return reply(200, item);
       }
       case "DELETE /members/{id}": {
         if (!isAdmin) return reply(403, { error: "Only admins can remove members" });

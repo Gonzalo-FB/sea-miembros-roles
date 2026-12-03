@@ -32,10 +32,16 @@ NEW=$(curl -s -X POST -H "Authorization: Bearer $ADMIN" -H "Content-Type: applic
 ID=$(echo "$NEW" | jq -r .id)
 check "admin can add" "$([[ ${#ID} -eq 36 ]] && echo yes)" yes
 check "member can view list" "$(curl -s -H "Authorization: Bearer $MEMBER" "$API_URL/members" | jq --arg id "$ID" '[.[]|select(.id==$id)]|length')" 1
+check "admin can edit" "$(curl -s -X PUT -H "Authorization: Bearer $ADMIN" -H "Content-Type: application/json" \
+  -d '{"name":"Test Person 2","email":"test@example.com","role":"admin"}' "$API_URL/members/$ID" | jq -r '.name + "/" + .role')" "Test Person 2/admin"
+check "member cannot edit" "$(code -X PUT -H "Authorization: Bearer $MEMBER" -H "Content-Type: application/json" -d '{"name":"x"}' "$API_URL/members/$ID")" 403
+check "editing unknown member gives 404" "$(code -X PUT -H "Authorization: Bearer $ADMIN" -H "Content-Type: application/json" -d '{"name":"x"}' "$API_URL/members/nope")" 404
+check "bad email is refused" "$(code -X POST -H "Authorization: Bearer $ADMIN" -H "Content-Type: application/json" -d '{"name":"x","email":"not-an-email"}' "$API_URL/members")" 400
+check "missing name is refused" "$(code -X POST -H "Authorization: Bearer $ADMIN" -H "Content-Type: application/json" -d '{"email":"a@b.co"}' "$API_URL/members")" 400
 check "member cannot add" "$(code -X POST -H "Authorization: Bearer $MEMBER" -H "Content-Type: application/json" -d '{"name":"x"}' "$API_URL/members")" 403
 check "member cannot remove" "$(code -X DELETE -H "Authorization: Bearer $MEMBER" "$API_URL/members/$ID")" 403
 check "admin can remove" "$(code -X DELETE -H "Authorization: Bearer $ADMIN" "$API_URL/members/$ID")" 200
-check "browser preflight (CORS) ok" "$(code -X OPTIONS -H 'Origin: https://example.com' -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: authorization,content-type' "$API_URL/members")" 204
+check "browser preflight (CORS) ok" "$(code -X OPTIONS -H 'Origin: https://example.com' -H 'Access-Control-Request-Method: PUT' -H 'Access-Control-Request-Headers: authorization,content-type' "$API_URL/members")" 204
 
 if [[ -n "${APP_ID:-}" ]]; then
   check "website is online" "$(code "https://main.$APP_ID.amplifyapp.com/")" 200

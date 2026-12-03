@@ -5,72 +5,140 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Member database</title>
 <style>
-  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; color: #1a1a1a; }
-  h1 { font-size: 1.5rem; }
-  .card { border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin: 16px 0; }
-  input, select, button { font: inherit; padding: 6px 10px; margin: 4px 4px 4px 0; }
-  button { cursor: pointer; }
+  :root {
+    --bg: #f6f7f9; --card: #fff; --text: #1b1f24; --muted: #5d6673; --line: #e3e6ea;
+    --accent: #2f5bd3; --accent-ink: #fff; --danger: #b42318; --admin: #fdecc8; --admin-ink: #7a4a00;
+    --member: #e3ecfd; --member-ink: #1d3f8f; --you: #e6f4ea; --you-ink: #1e6b34;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  header { background: var(--card); border-bottom: 1px solid var(--line); }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 12px; }
+  header h1 { font-size: 1.1rem; margin: 0; }
+  main { padding: 24px 0 48px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; margin-bottom: 16px; }
+  .login { max-width: 380px; margin: 60px auto; }
+  .login h2 { margin-top: 0; }
+  label { display: block; font-size: .85rem; color: var(--muted); margin: 10px 0 4px; }
+  input, select { font: inherit; width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button.danger { color: var(--danger); }
+  button.link { border: 0; background: none; padding: 4px 6px; color: var(--accent); }
+  button.link.danger { color: var(--danger); }
+  button:disabled { opacity: .5; cursor: default; }
+  .full { width: 100%; margin-top: 16px; }
+  .user { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .9rem; }
+  .badge { display: inline-block; font-size: .75rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--member); color: var(--member-ink); }
+  .badge.admin { background: var(--admin); color: var(--admin-ink); }
+  .badge.you { background: var(--you); color: var(--you-ink); margin-left: 6px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .stat b { display: block; font-size: 1.6rem; }
+  .stat span { color: var(--muted); font-size: .85rem; }
+  .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+  .toolbar input { max-width: 320px; }
+  .toolbar .grow { flex: 1; }
   table { width: 100%; border-collapse: collapse; }
-  th, td { text-align: left; padding: 6px; border-bottom: 1px solid #eee; }
-  .badge { font-size: .8rem; padding: 2px 8px; border-radius: 10px; background: #eef; }
-  .badge.admin { background: #fde7c7; }
-  .err { color: #b00020; }
-  .hidden { display: none; }
+  th { text-align: left; font-size: .8rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  th, td { padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  td.actions { text-align: right; white-space: nowrap; }
+  .empty { text-align: center; color: var(--muted); padding: 28px; }
+  .note { color: var(--muted); font-size: .9rem; margin: 0 0 12px; }
+  .err { color: var(--danger); min-height: 1.2em; margin: 8px 0 0; }
+  .hidden { display: none !important; }
+  dialog { border: 1px solid var(--line); border-radius: 12px; padding: 24px; width: min(440px, 92vw); }
+  dialog::backdrop { background: rgba(20, 24, 31, .35); }
+  dialog h3 { margin: 0 0 4px; }
+  .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #1b1f24; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: .9rem; }
+  @media (max-width: 640px) { .hide-sm { display: none; } }
 </style>
 </head>
 <body>
-<h1>Member database</h1>
+<header><div class="wrap">
+  <h1>Member database</h1>
+  <div id="userBox" class="user hidden">
+    <span id="who"></span><span id="roleBadge" class="badge"></span>
+    <button id="logout">Sign out</button>
+  </div>
+</div></header>
 
-<div id="login" class="card">
-  <h2>Sign in</h2>
-  <form id="loginForm">
-    <input id="email" type="email" placeholder="Email" required autocomplete="username">
-    <input id="password" type="password" placeholder="Password" required autocomplete="current-password">
-    <button>Sign in</button>
+<main class="wrap">
+  <section id="login" class="card login">
+    <h2>Sign in</h2>
+    <form id="loginForm">
+      <label for="email">Email</label>
+      <input id="email" type="email" required autocomplete="username">
+      <label for="password">Password</label>
+      <input id="password" type="password" required autocomplete="current-password">
+      <button class="primary full" id="loginBtn">Sign in</button>
+    </form>
+    <p id="loginErr" class="err" role="alert"></p>
+  </section>
+
+  <section id="app" class="hidden">
+    <div class="stats" id="stats"></div>
+    <div class="card">
+      <p id="viewNote" class="note"></p>
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="Search members" aria-label="Search members">
+        <span class="grow"></span>
+        <button id="addBtn" class="primary hidden">Add member</button>
+      </div>
+      <table>
+        <thead><tr id="headRow"></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p id="appErr" class="err" role="alert"></p>
+    </div>
+  </section>
+</main>
+
+<dialog id="editDlg">
+  <form id="editForm" method="dialog">
+    <h3 id="editTitle">Add member</h3>
+    <div id="editInputs"></div>
+    <p id="editErr" class="err" role="alert"></p>
+    <div class="row">
+      <button type="button" id="cancelBtn">Cancel</button>
+      <button class="primary" id="saveBtn">Save</button>
+    </div>
   </form>
-  <p id="loginErr" class="err"></p>
-</div>
+</dialog>
 
-<div id="app" class="hidden">
-  <p>Signed in as <b id="who"></b> <span id="roleBadge" class="badge"></span>
-     <button id="logout">Sign out</button></p>
-
-  <div id="adminBox" class="card hidden">
-    <h2>Add a member</h2>
-    <form id="addForm"><span id="addInputs"></span><button>Add</button></form>
+<dialog id="delDlg">
+  <h3>Remove member?</h3>
+  <p id="delText" class="note"></p>
+  <div class="row">
+    <button type="button" id="delCancel">Cancel</button>
+    <button type="button" class="primary" style="background:var(--danger);border-color:var(--danger)" id="delOk">Remove</button>
   </div>
-
-  <div class="card">
-    <h2>Members</h2>
-    <table>
-      <thead><tr id="headRow"></tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
-  </div>
-  <p id="appErr" class="err"></p>
-</div>
+</dialog>
 
 <script src="config.js"></script>
 <script>
 const { region, clientId, apiUrl } = window.APP_CONFIG;
-let token = sessionStorage.getItem("idToken");
-let me = null;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const label = (k) => k.charAt(0).toUpperCase() + k.slice(1).replace(/[_-]/g, " ");
+let token = sessionStorage.getItem("idToken");
+let me = null, members = [], editingId = null, deletingId = null;
 
-// Sign in straight against Cognito (no extra libraries needed).
+function toast(msg) {
+  const t = document.createElement("div"); t.className = "toast"; t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 2500);
+}
+
+// Sign in straight against Cognito: no extra libraries needed.
 async function signIn(email, password) {
   const res = await fetch(`https://cognito-idp.${region}.amazonaws.com/`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/x-amz-json-1.1",
-      "X-Amz-Target": "AWSCognitoIdentityProviderService.InitiateAuth",
-    },
-    body: JSON.stringify({
-      AuthFlow: "USER_PASSWORD_AUTH",
-      ClientId: clientId,
-      AuthParameters: { USERNAME: email, PASSWORD: password },
-    }),
+    headers: { "Content-Type": "application/x-amz-json-1.1", "X-Amz-Target": "AWSCognitoIdentityProviderService.InitiateAuth" },
+    body: JSON.stringify({ AuthFlow: "USER_PASSWORD_AUTH", ClientId: clientId, AuthParameters: { USERNAME: email, PASSWORD: password } }),
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.message || "Sign-in failed");
@@ -84,23 +152,43 @@ async function api(method, path, body) {
     headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
     body: body ? JSON.stringify(body) : undefined,
   });
-  if (res.status === 401) { logout(); throw new Error("Session expired, sign in again"); }
+  if (res.status === 401) { logout(); throw new Error("Your session expired. Please sign in again."); }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || data.message || res.statusText);
   return data;
 }
 
+function roleField() { return me.fields.find(f => f.options); }
+
+function badge(field, value) {
+  return `<span class="badge ${value === "admin" ? "admin" : ""}">${esc(value)}</span>`;
+}
+
+function render() {
+  const q = $("search").value.trim().toLowerCase();
+  const shown = members.filter(m => !q || me.fields.some(f => String(m[f.key] ?? "").toLowerCase().includes(q)));
+  const rf = roleField();
+
+  $("stats").innerHTML =
+    `<div class="stat"><b>${members.length}</b><span>Members in total</span></div>` +
+    (rf ? rf.options.map(o => `<div class="stat"><b>${members.filter(m => m[rf.key] === o).length}</b><span>${esc(label(o))}s</span></div>`).join("") : "");
+
+  $("rows").innerHTML = shown.map(m => {
+    const mine = me.email && m.email && m.email.toLowerCase() === me.email.toLowerCase();
+    return "<tr>" + me.fields.map((f, i) => {
+      const v = f.options ? badge(f, m[f.key]) : esc(m[f.key]);
+      const cls = i > 1 ? ' class="hide-sm"' : "";
+      return `<td${cls}>${v}${i === 0 && mine ? '<span class="badge you">You</span>' : ""}</td>`;
+    }).join("") +
+    (me.isAdmin ? `<td class="actions"><button class="link" data-edit="${esc(m.id)}">Edit</button><button class="link danger" data-del="${esc(m.id)}">Remove</button></td>` : "") +
+    "</tr>";
+  }).join("") || `<tr><td class="empty" colspan="${me.fields.length + 1}">${members.length ? "No members match your search" : "No members yet"}</td></tr>`;
+}
+
 async function load() {
   $("appErr").textContent = "";
-  try {
-    const list = await api("GET", "/members");
-    $("rows").innerHTML = list.map(m => "<tr>" +
-      me.fields.map(f => f.options
-        ? `<td><span class="badge ${m[f.key] === "admin" ? "admin" : ""}">${esc(m[f.key])}</span></td>`
-        : `<td>${esc(m[f.key])}</td>`).join("") +
-      `<td>${me.isAdmin ? `<button data-id="${esc(m.id)}">Remove</button>` : ""}</td></tr>`).join("")
-      || `<tr><td colspan="${me.fields.length + 1}">No members yet</td></tr>`;
-  } catch (e) { $("appErr").textContent = e.message; }
+  try { members = await api("GET", "/members"); render(); }
+  catch (e) { $("appErr").textContent = e.message; }
 }
 
 async function start() {
@@ -108,44 +196,83 @@ async function start() {
   try { me = await api("GET", "/me"); } catch (e) { $("loginErr").textContent = e.message; return; }
   $("login").classList.add("hidden");
   $("app").classList.remove("hidden");
+  $("userBox").classList.remove("hidden");
   $("who").textContent = me.email;
   $("roleBadge").textContent = me.isAdmin ? "admin" : "member";
   $("roleBadge").className = "badge" + (me.isAdmin ? " admin" : "");
-  $("adminBox").classList.toggle("hidden", !me.isAdmin);
-  const label = k => k.charAt(0).toUpperCase() + k.slice(1);
-  $("headRow").innerHTML = me.fields.map(f => `<th>${esc(label(f.key))}</th>`).join("") + `<th>${me.isAdmin ? "Actions" : ""}</th>`;
-  $("addInputs").innerHTML = me.fields.map((f, i) => f.options
-    ? `<select data-key="${esc(f.key)}">${[...f.options].reverse().map(o => `<option>${esc(o)}</option>`).join("")}</select>`
-    : `<input data-key="${esc(f.key)}" placeholder="${esc(label(f.key))}" ${i === 0 ? "required" : ""}>`).join("");
+  $("addBtn").classList.toggle("hidden", !me.isAdmin);
+  $("viewNote").textContent = me.isAdmin
+    ? "You are an admin: you can add, edit and remove members."
+    : "You are a member: you can view the list. Ask an admin to make changes.";
+  $("headRow").innerHTML = me.fields.map((f, i) => `<th${i > 1 ? ' class="hide-sm"' : ""}>${esc(label(f.key))}</th>`).join("") +
+    (me.isAdmin ? "<th></th>" : "");
   load();
 }
 
 function logout() {
-  sessionStorage.removeItem("idToken"); token = null; me = null;
-  $("app").classList.add("hidden"); $("login").classList.remove("hidden");
+  sessionStorage.removeItem("idToken"); token = null; me = null; members = [];
+  $("app").classList.add("hidden"); $("userBox").classList.add("hidden"); $("login").classList.remove("hidden");
+}
+
+function openEditor(member) {
+  editingId = member ? member.id : null;
+  $("editTitle").textContent = member ? "Edit member" : "Add member";
+  $("editErr").textContent = "";
+  $("editInputs").innerHTML = me.fields.map((f, i) => {
+    const v = member ? member[f.key] ?? "" : "";
+    const id = "f_" + f.key;
+    const input = f.options
+      ? `<select id="${id}" data-key="${esc(f.key)}">${[...f.options].reverse().map(o => `<option ${o === v ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`
+      : `<input id="${id}" data-key="${esc(f.key)}" value="${esc(v)}" ${f.key === "email" ? 'type="email"' : ""} ${i === 0 ? "required" : ""}>`;
+    return `<label for="${id}">${esc(label(f.key))}${i === 0 ? " *" : ""}</label>${input}`;
+  }).join("");
+  $("editDlg").showModal();
+  $("editInputs").querySelector("input, select")?.focus();
 }
 
 $("loginForm").onsubmit = async (e) => {
-  e.preventDefault(); $("loginErr").textContent = "";
+  e.preventDefault(); $("loginErr").textContent = ""; $("loginBtn").disabled = true;
   try {
     token = await signIn($("email").value.trim(), $("password").value);
     sessionStorage.setItem("idToken", token);
-    start();
+    $("password").value = "";
+    await start();
   } catch (err) { $("loginErr").textContent = err.message; }
+  $("loginBtn").disabled = false;
 };
 $("logout").onclick = logout;
-$("addForm").onsubmit = async (e) => {
+$("search").oninput = render;
+$("addBtn").onclick = () => openEditor(null);
+$("cancelBtn").onclick = () => $("editDlg").close();
+$("editForm").onsubmit = async (e) => {
   e.preventDefault();
+  const body = {};
+  $("editInputs").querySelectorAll("[data-key]").forEach(el => body[el.dataset.key] = el.value);
+  $("saveBtn").disabled = true;
   try {
-    const body = {};
-    e.target.querySelectorAll("[data-key]").forEach(el => body[el.dataset.key] = el.value);
-    await api("POST", "/members", body);
-    e.target.reset(); load();
-  } catch (err) { $("appErr").textContent = err.message; }
+    if (editingId) await api("PUT", "/members/" + encodeURIComponent(editingId), body);
+    else await api("POST", "/members", body);
+    $("editDlg").close();
+    toast(editingId ? "Member updated" : "Member added");
+    await load();
+  } catch (err) { $("editErr").textContent = err.message; }
+  $("saveBtn").disabled = false;
 };
-$("rows").onclick = async (e) => {
-  const id = e.target.dataset?.id; if (!id) return;
-  try { await api("DELETE", "/members/" + id); load(); } catch (err) { $("appErr").textContent = err.message; }
+$("rows").onclick = (e) => {
+  const editId = e.target.dataset?.edit, delId = e.target.dataset?.del;
+  if (editId) openEditor(members.find(m => m.id === editId));
+  if (delId) {
+    deletingId = delId;
+    const m = members.find(x => x.id === delId);
+    $("delText").textContent = `${m?.[me.fields[0].key] ?? "This member"} will be removed from the list.`;
+    $("delDlg").showModal();
+  }
+};
+$("delCancel").onclick = () => $("delDlg").close();
+$("delOk").onclick = async () => {
+  try { await api("DELETE", "/members/" + encodeURIComponent(deletingId)); toast("Member removed"); await load(); }
+  catch (err) { $("appErr").textContent = err.message; }
+  $("delDlg").close();
 };
 start();
 </script>

@@ -19,7 +19,7 @@ Fri 4 Dec 2026, 18:00 to 20:00. Open Claude Code in the `~/hackathon` folder.
 |---|---|
 | Sign-in, roles admin and member | Amazon Cognito (user pool + 2 groups) |
 | Member list | Amazon DynamoDB (on-demand table) |
-| Role rules (admin changes, member views) | AWS Lambda (Node.js 22) |
+| Role rules (admin adds, edits, removes; member views) | AWS Lambda (Node.js 22) |
 | Only signed-in requests get through | Amazon API Gateway HTTP API with JWT authorizer |
 | Lambda permission (only its table + logs) | AWS IAM (one role) |
 | Public website | AWS Amplify Hosting (zip upload, no GitHub needed) |
@@ -96,8 +96,9 @@ Design: Cognito user pool (tier LITE, email sign-in, admin-only sign-up, groups 
 member, app client without secret with ALLOW_USER_PASSWORD_AUTH), DynamoDB on-demand table
 with key "id", one Node.js 22 arm64 Lambda, an HTTP API with a Cognito JWT authorizer
 (audience = app client id) and CORS for *, routes GET /me, GET /members, POST /members,
-DELETE /members/{id}. The Lambda reads roles from the token claim cognito:groups
-(it arrives as a string like "[admin member]"): admins can add and remove, members only view.
+PUT /members/{id}, DELETE /members/{id}. The Lambda reads roles from the token claim
+cognito:groups (it arrives as a string like "[admin member]"): admins can add, edit and
+remove, members only view.
 Write it as one bash script deploy.sh using the AWS CLI, prefix "sea", tag Project=sea,
 saving every ID to state.env, and a teardown.sh that deletes everything by name and checks
 nothing is left. I approve: Cognito pool, DynamoDB table, Lambda, HTTP API, one IAM role
@@ -124,8 +125,8 @@ Give me the website link.
 
 **B5 (test)**
 ```
-Write test.sh that signs in as both test users and checks: no token gets 401, admin can add
-and remove, member can view but gets 403 on add and remove, CORS pre-check gets 204, website
+Write test.sh that signs in as both test users and checks: no token gets 401, admin can add,
+edit and remove, member can view but gets 403 on add, edit and remove, CORS pre-check gets 204, website
 returns 200. Run it, then test the page in your built-in browser on 127.0.0.1 as both users.
 ```
 

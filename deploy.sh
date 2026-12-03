@@ -162,7 +162,7 @@ FN_ARN=$(aws lambda get-function --function-name "$FN" --query Configuration.Fun
 # ---------- 7. The API ----------
 step "HTTP API $API with Cognito token check"
 API_ID=$(aws apigatewayv2 create-api --name "$API" --protocol-type HTTP \
-  --cors-configuration 'AllowOrigins=*,AllowHeaders=authorization,content-type,AllowMethods=GET,POST,DELETE,OPTIONS,MaxAge=300' \
+  --cors-configuration 'AllowOrigins=*,AllowHeaders=authorization,content-type,AllowMethods=GET,POST,PUT,DELETE,OPTIONS,MaxAge=300' \
   --tags Project="$P" --query ApiId --output text)
 save API_ID "$API_ID"
 AUTH_ID=$(aws apigatewayv2 create-authorizer --api-id "$API_ID" --name cognito --authorizer-type JWT \
@@ -171,7 +171,7 @@ AUTH_ID=$(aws apigatewayv2 create-authorizer --api-id "$API_ID" --name cognito -
   --query AuthorizerId --output text)
 INT_ID=$(aws apigatewayv2 create-integration --api-id "$API_ID" --integration-type AWS_PROXY \
   --integration-uri "$FN_ARN" --payload-format-version 2.0 --query IntegrationId --output text)
-for r in "GET /me" "GET /members" "POST /members" "DELETE /members/{id}"; do
+for r in "GET /me" "GET /members" "POST /members" "PUT /members/{id}" "DELETE /members/{id}"; do
   aws apigatewayv2 create-route --api-id "$API_ID" --route-key "$r" --authorization-type JWT \
     --authorizer-id "$AUTH_ID" --target "integrations/$INT_ID" >/dev/null
 done
