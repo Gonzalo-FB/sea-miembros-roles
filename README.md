@@ -19,6 +19,10 @@ Features:
 - **Join requests**: a public "Solicita unirte" form; the admins of that club approve (with or without access) or reject
 - **Activity log**: every change is recorded (who, what, to whom, club); club admins see only their club's log
 - **CSV export** of what you're viewing, **CSV import** for admins (Spanish headers, `,` or `;`, skipped rows explained)
+- **Búsqueda inteligente** (no AI, free): "alguien de la Politécnica que sepa de fintech" fills the club and skill filters;
+  it only sets filters, so the server's role and privacy rules still apply (`web/smartsearch.mjs`, unit-tested)
+- **Profiles**: bio, skills, LinkedIn, phone; email and phone are opt-in, admins see everything
+- **Moderador** role: reviews its club's join requests and activity log, cannot change members or roles
 - **Mi perfil** and **Próximos eventos** panels: the hook where other SEA modules plug in (see below)
 - Every rule is enforced on the server; the page only hides buttons you can't use. The API is rate-limited.
 
@@ -85,7 +89,7 @@ version; the scripts were chosen so a beginner can read each step.
 ```bash
 P=sea ./deploy.sh        # create everything (about 2 minutes), prints the link
 ./test.sh                # ~60 end-to-end checks of every role and rule, against AWS
-node --test tests/*.test.mjs   # offline unit tests of the permission rules (no AWS needed)
+node --test tests/*.test.mjs   # offline unit tests: permission rules and smart search (no AWS needed)
 ./deploy.sh web          # after editing web/index.html
 ./deploy.sh code         # after editing lambda/index.mjs
 P=sea ./teardown.sh      # delete everything and check nothing is left
