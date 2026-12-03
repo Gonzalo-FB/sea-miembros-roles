@@ -87,11 +87,12 @@ echo "-- join requests (public form + approval)"
 pub() { code -X POST -H "Content-Type: application/json" -d "$1" "$API_URL/join-requests"; }
 J="join.$(date +%s)@example.com"; J2="join2.$(date +%s)@example.com"
 check "public clubs list works without login" "$(curl -s "$API_URL/public/clubs" | jq -r '.clubs|length')" 7
-check "anyone can ask to join (no login)" "$(pub "{\"name\":\"Ana Solicitud\",\"email\":\"$J\",\"club\":\"UPM\",\"message\":\"Hola\"}")" 201
+BODY=$(jq -nc --arg e "$J" '{name:"Ana Solicitud",email:$e,club:"UPM",message:"Hola"}')
+check "anyone can ask to join (no login)" "$(pub "$BODY")" 201
 check "bad join request refused" "$(pub '{"name":"","email":"x","club":"UPM"}')" 400
-pub "{\"name\":\"Bot\",\"email\":\"bot.$(date +%s)@example.com\",\"club\":\"UPM\",\"website\":\"http://spam\"}" >/dev/null
+pub "$(jq -nc --arg e "bot.$(date +%s)@example.com" '{name:"Bot",email:$e,club:"UPM",website:"http://spam"}')" >/dev/null
 check "honeypot request is not stored" "$(call "$SEA" GET /join-requests | jq '[.[]|select(.name=="Bot")]|length')" 0
-pub "{\"name\":\"Rechazable\",\"email\":\"$J2\",\"club\":\"UPM\"}" >/dev/null
+pub "$(jq -nc --arg e "$J2" '{name:"Rechazable",email:$e,club:"UPM"}')" >/dev/null
 RID=$(call "$UPM" GET /join-requests | jq -r --arg e "$J" '.[]|select(.email==$e).id')
 RID2=$(call "$UPM" GET /join-requests | jq -r --arg e "$J2" '.[]|select(.email==$e).id')
 check "UPM admin sees the UPM request" "$([[ -n "$RID" ]] && echo yes)" yes

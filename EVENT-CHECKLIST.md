@@ -58,8 +58,9 @@ built-in browser on 127.0.0.1 as sea-admin, club-admin and member. Give me the l
 
 **A3 (extras, one at a time)**
 ```
-Add [feature, e.g. "export the club's members to CSV" / "member profile page" / "activity log"].
-Keep it simple, update test.sh, run ./deploy.sh code and/or ./deploy.sh web, then ./test.sh.
+Add [feature, e.g. "member profile editing" / "club statistics page" / "email to a club"].
+Keep it simple, update test.sh and the unit tests, run ./deploy.sh upgrade (keeps the link,
+logins and data), then node --test tests/*.test.mjs and ./test.sh.
 ```
 
 **A4 (repository)**: use prompt B6 below.
