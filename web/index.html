@@ -85,9 +85,31 @@
   .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 22px; }
   .secret { font: 600 1.05rem ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--bg); border: 1px dashed var(--line); padding: 10px; border-radius: 8px; text-align: center; letter-spacing: .04em; }
   .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 10px; font-size: .9rem; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+  .tab { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 10px 14px; color: var(--muted); font-weight: 600; }
+  .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--brand-2); }
+  .tab .count { background: var(--danger); color: #fff; border-radius: 999px; font-size: .72rem; padding: 1px 7px; margin-left: 6px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .profile dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 10px 0 0; font-size: .92rem; }
+  .profile dt { color: var(--muted); }
+  .profile dd { margin: 0; font-weight: 500; }
+  .events ul { list-style: none; padding: 0; margin: 10px 0 0; }
+  .events li { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .events li:last-child { border-bottom: 0; }
+  .date { min-width: 46px; text-align: center; background: var(--sea-bg); color: var(--sea); border-radius: 8px; padding: 4px; font-weight: 700; line-height: 1.1; font-size: .8rem; }
+  .date b { display: block; font-size: 1.15rem; }
+  .eyebrow { font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .req { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .req:last-child { border-bottom: 0; }
+  .req p { margin: 4px 0 0; color: var(--muted); font-size: .9rem; }
+  .req .btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .log td { font-size: .88rem; }
+  .linkbtn { background: none; border: 0; color: var(--brand-2); padding: 0; font-weight: 600; text-decoration: underline; cursor: pointer; }
+  .ok-msg { color: var(--ok); font-size: .92rem; }
+  .hp { position: absolute; left: -9999px; }
   footer { color: var(--muted); font-size: .8rem; text-align: center; padding: 0 0 28px; }
   @media (max-width: 760px) {
-    .hide-sm { display: none; } .user .email { display: none; }
+    .hide-sm { display: none; } .user .email { display: none; } .grid2 { grid-template-columns: 1fr; }
     .wrap { padding: 0 14px; }
     .brand b { font-size: .92rem; } .brand .long { display: none; }
     .stats { grid-template-columns: 1fr 1fr; gap: 8px; } .stat { padding: 12px; } .stat b { font-size: 1.35rem; }
@@ -129,11 +151,38 @@
       <button class="primary full" id="newPwBtn">Guardar y entrar</button>
     </form>
     <p id="loginErr" class="err" role="alert"></p>
+    <p class="muted" style="font-size:.88rem;margin:18px 0 0" id="joinLink">¿Aún no eres miembro? <button class="linkbtn" id="openJoin" type="button">Solicita unirte a tu club</button></p>
+    <form id="joinForm" class="hidden">
+      <h3 style="margin:18px 0 0">Solicitud de alta</h3>
+      <p class="muted" style="font-size:.88rem;margin:4px 0 0">El admin de tu club la revisará.</p>
+      <label for="jName">Nombre y apellidos</label><input id="jName" required maxlength="100">
+      <label for="jEmail">Email</label><input id="jEmail" type="email" required maxlength="120">
+      <label for="jClub">Club</label><select id="jClub"></select>
+      <label for="jMsg">Mensaje (opcional)</label><input id="jMsg" maxlength="500" placeholder="Qué te interesa del club">
+      <input class="hp" id="jWebsite" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="primary full" id="joinBtn">Enviar solicitud</button>
+    </form>
+    <p id="joinMsg" class="ok-msg" role="status"></p>
   </section>
 
   <section id="app" class="hidden">
     <h2 id="hello">Miembros</h2>
     <p class="sub" id="viewNote"></p>
+    <div class="grid2">
+      <div class="card profile"><div class="eyebrow">Mi perfil</div><dl id="profile"></dl></div>
+      <div class="card events"><div class="eyebrow">Próximos eventos de tu club</div><ul id="events"></ul>
+        <p class="muted" style="font-size:.78rem;margin:8px 0 0">Datos de ejemplo. Aquí se conectará el módulo «Calendario compartido» usando el mismo login y el mismo club.</p></div>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="members" aria-selected="true">Directorio</button>
+      <button class="tab admin-only hidden" role="tab" data-tab="requests" aria-selected="false">Solicitudes<span class="count hidden" id="reqCount"></span></button>
+      <button class="tab admin-only hidden" role="tab" data-tab="audit" aria-selected="false">Actividad</button>
+    </div>
+    <div id="tab-requests" class="card hidden"><div id="reqList"></div><p id="reqErr" class="err" role="alert"></p></div>
+    <div id="tab-audit" class="card hidden">
+      <div class="table-wrap"><table class="log"><thead><tr><th>Cuándo</th><th>Quién</th><th>Qué</th><th>A quién</th><th class="hide-sm">Club</th></tr></thead><tbody id="logRows"></tbody></table></div>
+    </div>
+    <div id="tab-members">
     <div class="stats" id="stats"></div>
     <div class="card">
       <div class="chips" id="clubChips" role="group" aria-label="Filtrar por club"></div>
@@ -141,6 +190,9 @@
         <input id="search" type="search" placeholder="Buscar por nombre, email o cargo" aria-label="Buscar">
         <select id="roleFilter" aria-label="Filtrar por rol"></select>
         <span class="grow"></span>
+        <button id="exportBtn" type="button">Exportar CSV</button>
+        <button id="importBtn" type="button" class="hidden">Importar CSV</button>
+        <input id="importFile" type="file" accept=".csv,text/csv" class="hidden">
         <button id="addBtn" class="primary hidden">Añadir miembro</button>
       </div>
       <div class="table-wrap">
@@ -153,6 +205,7 @@
         </table>
       </div>
       <p id="appErr" class="err" role="alert"></p>
+    </div>
     </div>
   </section>
 </main>
@@ -248,12 +301,16 @@ function canManage(m) {
 const isMe = (m) => m.email && me.email && m.email.toLowerCase() === me.email;
 
 // ---------- Rendering ----------
-function render() {
+function filtered() {
   const q = $("search").value.trim().toLowerCase();
   const rf = $("roleFilter").value;
-  const shown = members.filter(m =>
+  return members.filter(m =>
     (!clubFilter || m.club === clubFilter) && (!rf || m.role === rf) &&
     (!q || [m.name, m.email, m.position].some(v => String(v ?? "").toLowerCase().includes(q))));
+}
+
+function render() {
+  const shown = filtered();
 
   const clubs = new Set(members.map(m => m.club));
   const withAccess = members.filter(m => m.hasAccess).length;
@@ -302,7 +359,13 @@ async function start() {
   $("who").textContent = me.email;
   $("roleBadge").textContent = ROLE_LABEL[me.role] + (me.role !== "sea-admin" && me.club ? " · " + me.club : "");
   $("roleBadge").className = "badge r-" + me.role;
-  $("addBtn").classList.toggle("hidden", me.role === "member");
+  const admin = me.role !== "member";
+  $("addBtn").classList.toggle("hidden", !admin);
+  $("importBtn").classList.toggle("hidden", !admin);
+  document.querySelectorAll(".admin-only").forEach(el => el.classList.toggle("hidden", !admin));
+  showTab("members");
+  renderProfile(); loadEvents();
+  if (admin) loadRequests();
   $("hello").textContent = "Miembros de la SEA";
   $("viewNote").textContent = {
     "sea-admin": "Eres admin SEA: puedes gestionar los miembros de todos los clubs y dar o quitar acceso a la plataforma.",
@@ -382,6 +445,127 @@ $("rows").onclick = async (e) => {
   }
 };
 $("accessOk").onclick = () => { $("accessSecret").textContent = ""; $("accessDlg").close(); };
+
+// ---------- Profile and events (the link to other SEA modules) ----------
+function renderProfile() {
+  const rows = [["Nombre", me.name || "—"], ["Email", me.email], ["Club", me.club || "—"],
+    ["Rol", ROLE_LABEL[me.role]], ["Cargo", me.position || "—"]];
+  $("profile").innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
+}
+async function loadEvents() {
+  try {
+    const all = await (await fetch("events.json", { cache: "no-store" })).json();
+    const today = new Date().toISOString().slice(0, 10);
+    const mine = all.filter(e => e.date >= today && (me.role === "sea-admin" || e.club === me.club || e.club === "SEA"))
+      .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
+    const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+    $("events").innerHTML = mine.map(e => {
+      const [y, mo, d] = e.date.split("-");
+      return `<li><div class="date"><b>${+d}</b>${MONTHS[+mo - 1]}</div><div><b>${esc(e.title)}</b><br><span class="muted" style="font-size:.85rem">${esc(e.club)} · ${esc(e.place)}</span></div></li>`;
+    }).join("") || `<li class="muted">No hay eventos próximos.</li>`;
+  } catch { $("events").innerHTML = `<li class="muted">Eventos no disponibles.</li>`; }
+}
+
+// ---------- Tabs ----------
+function showTab(name) {
+  document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.tab === name)));
+  ["members", "requests", "audit"].forEach(n => $("tab-" + n).classList.toggle("hidden", n !== name));
+  if (name === "requests") loadRequests();
+  if (name === "audit") loadAudit();
+}
+document.querySelector(".tabs").onclick = (e) => { const t = e.target.closest("[data-tab]"); if (t) showTab(t.dataset.tab); };
+
+// ---------- Join requests ----------
+let requests = [];
+async function loadRequests() {
+  $("reqErr").textContent = "";
+  try { requests = await api("GET", "/join-requests"); } catch (e) { $("reqErr").textContent = e.message; return; }
+  $("reqCount").textContent = requests.length; $("reqCount").classList.toggle("hidden", !requests.length);
+  $("reqList").innerHTML = requests.map(r => `<div class="req"><div><b>${esc(r.name)}</b> <span class="club-tag">· ${esc(r.club)}</span>
+      <p>${esc(r.email)} · ${new Date(r.createdAt).toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short" })}</p>
+      ${r.message ? `<p>«${esc(r.message)}»</p>` : ""}</div>
+      <div class="btns"><button class="primary" data-req="approve-access" data-id="${esc(r.id)}">Aprobar y dar acceso</button>
+      <button data-req="approve" data-id="${esc(r.id)}">Aprobar</button>
+      <button class="link danger" data-req="reject" data-id="${esc(r.id)}">Rechazar</button></div></div>`).join("")
+    || `<p class="empty">No hay solicitudes pendientes${me.role === "club-admin" ? " para " + esc(me.club) : ""}.</p>`;
+}
+$("reqList").onclick = async (e) => {
+  const { req, id } = e.target.dataset || {};
+  if (!req) return;
+  e.target.disabled = true;
+  try {
+    if (req === "reject") { await api("POST", `/join-requests/${encodeURIComponent(id)}/reject`); toast("Solicitud rechazada"); }
+    else {
+      const r = await api("POST", `/join-requests/${encodeURIComponent(id)}/approve`, { giveAccess: req === "approve-access" });
+      toast("Solicitud aprobada");
+      if (r.member?.temporaryPassword) {
+        $("accessText").textContent = `Modo demo: no se envían emails. Dale a ${r.member.name} esta contraseña temporal; al entrar con ${r.member.email} se le pedirá una nueva.`;
+        $("accessSecret").textContent = r.member.temporaryPassword; $("accessSecret").classList.remove("hidden"); $("accessDlg").showModal();
+      }
+    }
+    await loadRequests(); await load();
+  } catch (err) { $("reqErr").textContent = err.message; e.target.disabled = false; }
+};
+
+// ---------- Activity log ----------
+const ACTION_LABEL = { "member.create": "Añadió a", "member.update": "Editó a", "member.delete": "Eliminó a", "member.import": "Importó CSV",
+  "access.grant": "Dio acceso a", "access.revoke": "Quitó el acceso a", "request.create": "Nueva solicitud de",
+  "request.approve": "Aprobó la solicitud de", "request.reject": "Rechazó la solicitud de" };
+async function loadAudit() {
+  try {
+    const log = await api("GET", "/audit");
+    $("logRows").innerHTML = log.map(a => {
+      let extra = "";
+      if (a.action === "member.update" && a.details?.from) extra = ` (${ROLE_LABEL[a.details.from]} → ${ROLE_LABEL[a.details.to]})`;
+      if (a.action === "member.import") extra = ` (${a.details?.added ?? 0} añadidos, ${a.details?.skipped ?? 0} saltados)`;
+      return `<tr><td class="muted" style="white-space:nowrap">${new Date(a.at).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" })}</td>
+        <td>${esc(a.actor)}</td><td>${esc(ACTION_LABEL[a.action] || a.action)}${esc(extra)}</td><td>${esc(a.targetName)}</td><td class="hide-sm">${esc(a.club)}</td></tr>`;
+    }).join("") || `<tr><td class="empty" colspan="5">Sin actividad todavía.</td></tr>`;
+  } catch (e) { $("logRows").innerHTML = `<tr><td colspan="5" class="err">${esc(e.message)}</td></tr>`; }
+}
+
+// ---------- CSV export / import ----------
+$("exportBtn").onclick = () => {
+  const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const lines = [["Nombre", "Email", "Club", "Cargo", "Rol", "Acceso"].join(",")]
+    .concat(filtered().map(m => [m.name, m.email, m.club, m.position, ROLE_LABEL[m.role], m.hasAccess ? "Sí" : "No"].map(cell).join(",")));
+  const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = `sea-miembros${clubFilter ? "-" + clubFilter : ""}.csv`; a.click(); URL.revokeObjectURL(a.href);
+};
+$("importBtn").onclick = () => $("importFile").click();
+$("importFile").onchange = async (e) => {
+  const file = e.target.files[0]; e.target.value = "";
+  if (!file) return;
+  $("appErr").textContent = "";
+  try {
+    const r = await api("POST", "/members/import", { csv: await file.text() });
+    toast(`${r.added} miembros importados`);
+    if (r.skipped.length) $("appErr").textContent = `Filas saltadas: ` + r.skipped.slice(0, 8).map(x => `fila ${x.row} (${x.reason})`).join(", ") + (r.skipped.length > 8 ? "…" : "");
+    await load();
+  } catch (err) { $("appErr").textContent = err.message; }
+};
+
+// ---------- Public join form ----------
+$("openJoin").onclick = async () => {
+  $("joinForm").classList.remove("hidden"); $("joinLink").classList.add("hidden"); $("joinMsg").textContent = "";
+  let clubs = ["UC3M", "UPM", "ICADE", "UCJC", "UCM", "UE", "CUNEF"];
+  try { clubs = (await (await fetch(apiUrl + "/public/clubs")).json()).clubs || clubs; } catch {}
+  $("jClub").innerHTML = clubs.map(c => `<option>${esc(c)}</option>`).join("");
+  $("jName").focus();
+};
+$("joinForm").onsubmit = async (e) => {
+  e.preventDefault(); $("loginErr").textContent = ""; $("joinBtn").disabled = true;
+  try {
+    const res = await fetch(apiUrl + "/join-requests", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: $("jName").value, email: $("jEmail").value, club: $("jClub").value, message: $("jMsg").value, website: $("jWebsite").value }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "No se pudo enviar la solicitud");
+    $("joinForm").reset(); $("joinForm").classList.add("hidden"); $("joinLink").classList.remove("hidden");
+    $("joinMsg").textContent = "Solicitud enviada. El admin de tu club la revisará pronto.";
+  } catch (err) { $("loginErr").textContent = err.message; }
+  $("joinBtn").disabled = false;
+};
 
 // ---------- Wiring ----------
 $("loginForm").onsubmit = async (e) => {

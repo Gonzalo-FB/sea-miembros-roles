@@ -25,8 +25,9 @@ MODE="${1:-all}"
 
 TABLE="$P-members"; POOL="$P-members-pool"; CLIENT="$P-web"; ROLE="$P-members-lambda-role"
 FN="$P-members-api"; API="$P-members-api"; APP="$P-members-web"; STATE=state.env
+REQ_TABLE="$P-requests"; AUDIT_TABLE="$P-audit"
 
-lambda_env() { printf '{"Variables":{"TABLE_NAME":"%s","USER_POOL_ID":"%s","DEMO_MODE":"%s","CLUBS":"%s"}}' "$TABLE" "$1" "$DEMO_MODE" "$CLUBS"; }
+lambda_env() { printf '{"Variables":{"TABLE_NAME":"%s","REQUESTS_TABLE":"%s","AUDIT_TABLE":"%s","USER_POOL_ID":"%s","DEMO_MODE":"%s","CLUBS":"%s"}}' "$TABLE" "$REQ_TABLE" "$AUDIT_TABLE" "$1" "$DEMO_MODE" "$CLUBS"; }
 step() { echo; echo "== $(date +%H:%M:%S) $*"; }
 die()  { echo; echo "STOPPED: $*" >&2; exit 1; }
 save() { echo "$1=\"$2\"" >> "$STATE"; }
@@ -87,7 +88,7 @@ fi
 step "Checking nothing named $P-... exists yet"
 [[ -f "$STATE" ]] && die "state.env exists: something is already deployed. Run ./teardown.sh first."
 clash=""
-aws dynamodb describe-table --table-name "$TABLE" >/dev/null 2>&1 && clash+=" table"
+for t in "$TABLE" "$REQ_TABLE" "$AUDIT_TABLE"; do aws dynamodb describe-table --table-name "$t" >/dev/null 2>&1 && clash+=" table:$t"; done
 aws iam get-role --role-name "$ROLE" >/dev/null 2>&1 && clash+=" iam-role"
 aws lambda get-function --function-name "$FN" >/dev/null 2>&1 && clash+=" lambda"
 [[ -n "$(aws cognito-idp list-user-pools --max-results 60 --query "UserPools[?Name=='$POOL'].Id" --output text)" ]] && clash+=" user-pool"
@@ -101,13 +102,16 @@ echo "# created by deploy.sh $(date '+%Y-%m-%d %H:%M')" > "$STATE"
 save P "$P"; save ACCOUNT "$ACCOUNT"
 
 # ---------- 3. Database ----------
-step "DynamoDB table $TABLE"
-aws dynamodb create-table --table-name "$TABLE" \
-  --attribute-definitions AttributeName=id,AttributeType=S --key-schema AttributeName=id,KeyType=HASH \
-  --billing-mode PAY_PER_REQUEST --tags Key=Project,Value="$P" >/dev/null
+step "DynamoDB tables $TABLE (members), $REQ_TABLE (join requests), $AUDIT_TABLE (activity log)"
+for t in "$TABLE" "$REQ_TABLE" "$AUDIT_TABLE"; do
+  aws dynamodb create-table --table-name "$t" \
+    --attribute-definitions AttributeName=id,AttributeType=S --key-schema AttributeName=id,KeyType=HASH \
+    --billing-mode PAY_PER_REQUEST --tags Key=Project,Value="$P" >/dev/null
+done
 save TABLE "$TABLE"
-aws dynamodb wait table-exists --table-name "$TABLE"
+for t in "$TABLE" "$REQ_TABLE" "$AUDIT_TABLE"; do aws dynamodb wait table-exists --table-name "$t"; done
 TABLE_ARN=$(aws dynamodb describe-table --table-name "$TABLE" --query Table.TableArn --output text)
+TABLE_ARNS="\"$TABLE_ARN\",\"${TABLE_ARN%/*}/$REQ_TABLE\",\"${TABLE_ARN%/*}/$AUDIT_TABLE\""
 
 # ---------- 4. Login ----------
 step "Cognito user pool $POOL, groups sea-admin, club-admin, member"
@@ -176,7 +180,7 @@ aws iam put-role-policy --role-name "$ROLE" --policy-name "$P-members-access" --
    {\"Effect\":\"Allow\",\"Action\":[\"logs:CreateLogGroup\",\"logs:CreateLogStream\",\"logs:PutLogEvents\"],
     \"Resource\":\"arn:aws:logs:$AWS_REGION:$ACCOUNT:log-group:/aws/lambda/$FN:*\"},
    {\"Effect\":\"Allow\",\"Action\":[\"dynamodb:Scan\",\"dynamodb:GetItem\",\"dynamodb:PutItem\",\"dynamodb:DeleteItem\"],
-    \"Resource\":\"$TABLE_ARN\"},
+    \"Resource\":[$TABLE_ARNS]},
    {\"Effect\":\"Allow\",\"Action\":[\"cognito-idp:AdminCreateUser\",\"cognito-idp:AdminAddUserToGroup\",\"cognito-idp:AdminRemoveUserFromGroup\",\"cognito-idp:AdminUpdateUserAttributes\",\"cognito-idp:AdminDeleteUser\"],
     \"Resource\":\"arn:aws:cognito-idp:$AWS_REGION:$ACCOUNT:userpool/$POOL_ID\"}]}"
 ROLE_ARN=$(aws iam get-role --role-name "$ROLE" --query Role.Arn --output text)
@@ -210,11 +214,18 @@ AUTH_ID=$(aws apigatewayv2 create-authorizer --api-id "$API_ID" --name cognito -
 INT_ID=$(aws apigatewayv2 create-integration --api-id "$API_ID" --integration-type AWS_PROXY \
   --integration-uri "$FN_ARN" --payload-format-version 2.0 --query IntegrationId --output text)
 for r in "GET /me" "GET /members" "POST /members" "PUT /members/{id}" "DELETE /members/{id}" \
-         "POST /members/{id}/access" "DELETE /members/{id}/access"; do
+         "POST /members/{id}/access" "DELETE /members/{id}/access" "POST /members/import" \
+         "GET /join-requests" "POST /join-requests/{id}/approve" "POST /join-requests/{id}/reject" "GET /audit"; do
   aws apigatewayv2 create-route --api-id "$API_ID" --route-key "$r" --authorization-type JWT \
     --authorizer-id "$AUTH_ID" --target "integrations/$INT_ID" >/dev/null
 done
-aws apigatewayv2 create-stage --api-id "$API_ID" --stage-name '$default' --auto-deploy >/dev/null
+# Public routes (no login): ask to join, list of clubs for that form.
+for r in "POST /join-requests" "GET /public/clubs"; do
+  aws apigatewayv2 create-route --api-id "$API_ID" --route-key "$r" --target "integrations/$INT_ID" >/dev/null
+done
+# Rate limit for the whole API (protects the public form and the free tier).
+aws apigatewayv2 create-stage --api-id "$API_ID" --stage-name '$default' --auto-deploy \
+  --default-route-settings ThrottlingBurstLimit=20,ThrottlingRateLimit=10 >/dev/null
 aws lambda add-permission --function-name "$FN" --statement-id apigw --action lambda:InvokeFunction \
   --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:$AWS_REGION:$ACCOUNT:$API_ID/*" >/dev/null
 API_URL="https://$API_ID.execute-api.$AWS_REGION.amazonaws.com"
@@ -241,5 +252,5 @@ step "DONE"
 echo "  Website:    ${APP_ID:+https://main.$APP_ID.amplifyapp.com}"
 echo "  API:        $API_URL"
 echo "  Test logins: test-users.txt"
-echo "  Created:    table $TABLE, user pool $POOL ($POOL_ID), IAM role $ROLE, Lambda $FN, API $API ($API_ID)${APP_ID:+, website $APP ($APP_ID)}"
+echo "  Created:    tables $TABLE $REQ_TABLE $AUDIT_TABLE, user pool $POOL ($POOL_ID), IAM role $ROLE, Lambda $FN, API $API ($API_ID)${APP_ID:+, website $APP ($APP_ID)}"
 echo "  Check it:   ./test.sh      Delete all: P=$P ./teardown.sh"

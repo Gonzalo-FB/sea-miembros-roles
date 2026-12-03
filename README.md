@@ -12,10 +12,15 @@ Built on AWS, serverless, in Spanish.
 | **Admin de club** (`club-admin`) | Manage the members of **their own club** only (add, edit, remove, give or remove access). Cannot touch SEA admins or create them |
 | **Miembro** (`member`) | View the directory. Sees emails only for their own club |
 
-Features: sign-in with Cognito, first-login "choose your password" step, directory with filter by club and role,
-search, counts, add and edit in a dialog, remove and revoke with confirmation, "Tú" marker, audit fields
-(`createdBy`, `updatedBy`, `accessGivenBy`), phone-friendly layout. Every rule is enforced on the server;
-the page only hides buttons you can't use.
+Features:
+- Sign-in with Cognito, including the first-login "elige tu contraseña" step
+- Directory across all 7 clubs: filter by club and role, search, counts, "Tú" marker, phone-friendly layout
+- Add, edit, remove members; give or remove platform access; role and club changes update the login
+- **Join requests**: a public "Solicita unirte" form; the admins of that club approve (with or without access) or reject
+- **Activity log**: every change is recorded (who, what, to whom, club); club admins see only their club's log
+- **CSV export** of what you're viewing, **CSV import** for admins (Spanish headers, `,` or `;`, skipped rows explained)
+- **Mi perfil** and **Próximos eventos** panels: the hook where other SEA modules plug in (see below)
+- Every rule is enforced on the server; the page only hides buttons you can't use. The API is rate-limited.
 
 **Giving access**: a member record can exist without a login. "Dar acceso" creates the Cognito login with the
 record's role and club. With `DEMO_MODE=1` (default) no email is sent and the temporary password is shown on
@@ -23,14 +28,36 @@ screen; with `DEMO_MODE=0` Cognito emails it. Changing someone's role or club up
 
 ## How it works
 
+```mermaid
+flowchart LR
+  U[Browser<br/>web/index.html] -->|static site| H[AWS Amplify Hosting]
+  U -->|1. email + password| C[Amazon Cognito<br/>groups = role<br/>custom:club = club]
+  C -->|ID token| U
+  U -->|2. request + token| G[API Gateway HTTP API<br/>JWT authorizer + rate limit]
+  P[Public join form] -->|POST /join-requests, no login| G
+  G --> L[AWS Lambda<br/>index.mjs + rules.mjs]
+  L --> M[(DynamoDB<br/>members)]
+  L --> R[(DynamoDB<br/>requests)]
+  L --> A[(DynamoDB<br/>audit)]
+  L -->|create / remove logins,<br/>sync role and club| C
 ```
-Browser (web/index.html on Amplify Hosting)
-  1. email + password ──> Amazon Cognito ──> ID token (groups = role, custom:club = club)
-  2. request + token  ──> API Gateway HTTP API (JWT authorizer: rejects missing/invalid tokens)
-                             └─> AWS Lambda (lambda/index.mjs): role + club permission checks
-                                   ├─> Amazon DynamoDB: member records
-                                   └─> Cognito admin API: create/remove logins, sync role and club
-```
+
+## Foundation for the rest of SEA's platform
+
+The hackathon splits SEA's platform into modules (public site, applications, shared calendar, fees,
+inter-club communication). This module is designed to be the layer they share:
+
+- **One login for every module.** Any module can put the same Cognito user pool behind its own API
+  Gateway JWT authorizer (audience = this app client, or a new client in the same pool) and read the
+  same claims: `email`, `cognito:groups` (`sea-admin` / `club-admin` / `member`) and `custom:club`.
+- **One permission model.** `lambda/rules.mjs` has no AWS dependencies, so other modules can reuse
+  `canManage`, `canAdminClub` and `visibleMember` as they are.
+- **One member record per person**, keyed by `id` and unique by `email`, with `club` and `role`.
+  Other modules store `memberId` or `email` and look the person up here (`GET /me`, `GET /members`).
+- **Example link:** the "Próximos eventos" panel already filters events by the signed-in person's club.
+  Today it reads `web/events.json` (sample data); the "Calendario compartido" module would replace
+  that file with its own API, using the same token.
+- **Join requests** are the natural entry point for the "Solicitudes" module.
 
 ## AWS services used
 
@@ -39,18 +66,26 @@ Browser (web/index.html on Amplify Hosting)
 | Amazon Cognito | Sign-in; groups `sea-admin`, `club-admin`, `member`; custom attribute `club` |
 | Amazon API Gateway (HTTP API + JWT authorizer) | Only signed-in requests reach the code |
 | AWS Lambda (Node.js 22, arm64) | Permission rules and data access |
-| Amazon DynamoDB (on-demand) | Member records |
+| Amazon DynamoDB (on-demand) | Three tables: members, join requests, activity log |
 | AWS Amplify Hosting | Public https website |
-| AWS IAM | One role: the Lambda may only use its table, its logs and its own user pool |
+| AWS IAM | One role: the Lambda may only use its 3 tables, its logs and its own user pool |
 | Amazon CloudWatch Logs | Lambda logs |
 
 Region: eu-north-1 (Stockholm). Cost for a demo: $0 (free tier).
+
+## Infrastructure
+
+`deploy.sh` creates everything with the AWS CLI in about 2 minutes and records each resource in
+`state.env`; `teardown.sh` deletes everything by name and verifies nothing is left. Both were run
+end to end several times. A CloudFormation or CDK template would be the next step for a production
+version; the scripts were chosen so a beginner can read each step.
 
 ## Deploy, test, delete
 
 ```bash
 P=sea ./deploy.sh        # create everything (about 2 minutes), prints the link
-./test.sh                # 40+ end-to-end checks of every role and rule
+./test.sh                # ~60 end-to-end checks of every role and rule, against AWS
+node --test tests/*.test.mjs   # offline unit tests of the permission rules (no AWS needed)
 ./deploy.sh web          # after editing web/index.html
 ./deploy.sh code         # after editing lambda/index.mjs
 P=sea ./teardown.sh      # delete everything and check nothing is left
@@ -77,10 +112,19 @@ All routes need `Authorization: Bearer <Cognito ID token>`.
 | `DELETE /members/{id}` | same as edit; not yourself |
 | `POST /members/{id}/access` | same as edit: create login |
 | `DELETE /members/{id}/access` | same as edit; not yourself: remove login |
+| `POST /members/import` | sea-admin, club-admin (rows go to own club) |
+| `POST /join-requests` | **public**, no login (honeypot field against bots) |
+| `GET /public/clubs` | **public**: clubs for the join form |
+| `GET /join-requests` | admins of that club |
+| `POST /join-requests/{id}/approve` · `/reject` | admins of that club; approve can give access too |
+| `GET /audit` | sea-admin (all), club-admin (own club) |
 
 ## Files
 
 - `deploy.sh`, `teardown.sh`, `test.sh`
-- `lambda/index.mjs`: API and permission rules
+- `lambda/index.mjs`: API routes; `lambda/rules.mjs`: permission rules (pure functions)
+- `tests/rules.test.mjs`: unit tests for the rules
+- `web/events.json`: sample events for the "Próximos eventos" panel
+- `screenshots/`: what the app looks like (made-up data)
 - `web/index.html`: the whole front end, no libraries (`web/config.js` is written by deploy.sh, public IDs only)
 - `EVENT-CHECKLIST.md`: plan and prompts for the hackathon

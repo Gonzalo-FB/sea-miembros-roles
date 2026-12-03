@@ -83,10 +83,47 @@ check "cannot remove yourself" "$(callc "$SEA" DELETE "/members/$SEA_ID")" 400
 check "club-admin UPM can remove own club member" "$(callc "$UPM" DELETE "/members/$ID")" 200
 check "club-admin removes own test member" "$(callc "$CLUB" DELETE "/members/$CID")" 200
 
+echo "-- join requests (public form + approval)"
+pub() { code -X POST -H "Content-Type: application/json" -d "$1" "$API_URL/join-requests"; }
+J="join.$(date +%s)@example.com"; J2="join2.$(date +%s)@example.com"
+check "public clubs list works without login" "$(curl -s "$API_URL/public/clubs" | jq -r '.clubs|length')" 7
+check "anyone can ask to join (no login)" "$(pub "{\"name\":\"Ana Solicitud\",\"email\":\"$J\",\"club\":\"UPM\",\"message\":\"Hola\"}")" 201
+check "bad join request refused" "$(pub '{"name":"","email":"x","club":"UPM"}')" 400
+pub "{\"name\":\"Bot\",\"email\":\"bot.$(date +%s)@example.com\",\"club\":\"UPM\",\"website\":\"http://spam\"}" >/dev/null
+check "honeypot request is not stored" "$(call "$SEA" GET /join-requests | jq '[.[]|select(.name=="Bot")]|length')" 0
+pub "{\"name\":\"Rechazable\",\"email\":\"$J2\",\"club\":\"UPM\"}" >/dev/null
+RID=$(call "$UPM" GET /join-requests | jq -r --arg e "$J" '.[]|select(.email==$e).id')
+RID2=$(call "$UPM" GET /join-requests | jq -r --arg e "$J2" '.[]|select(.email==$e).id')
+check "UPM admin sees the UPM request" "$([[ -n "$RID" ]] && echo yes)" yes
+check "UC3M admin does not see UPM requests" "$(call "$CLUB" GET /join-requests | jq --arg e "$J" '[.[]|select(.email==$e)]|length')" 0
+check "member cannot see requests" "$(callc "$MEM" GET /join-requests)" 403
+check "UC3M admin cannot approve a UPM request" "$(callc "$CLUB" POST "/join-requests/$RID/approve")" 403
+A=$(call "$UPM" POST "/join-requests/$RID/approve" -d '{"giveAccess":true}')
+check "UPM admin approves with access" "$(echo "$A" | jq -r '.status + "/" + .member.club + "/" + (.member.hasAccess|tostring)')" approved/UPM/true
+check "approved person can log in (first login)" "$(login "$J" "$(echo "$A" | jq -r .member.temporaryPassword)" | jq -r .ChallengeName)" NEW_PASSWORD_REQUIRED
+check "approving twice refused" "$(callc "$UPM" POST "/join-requests/$RID/approve")" 404
+check "reject a request" "$(call "$SEA" POST "/join-requests/$RID2/reject" | jq -r .status)" rejected
+NEWID=$(echo "$A" | jq -r .member.id)
+
+echo "-- CSV import"
+CSV=$'Nombre;Email;Club;Cargo;Rol\n"Ruiz, Ana";csv1.'"$(date +%s)"$'@example.com;UPM;Eventos;Miembro\nSin Email;;UPM;;Miembro\n'
+IMP=$(call "$UPM" POST /members/import -d "$(jq -n --arg c "$CSV" '{csv:$c}')")
+check "club admin imports CSV (1 added, 1 skipped)" "$(echo "$IMP" | jq -r '"\(.added)/\(.skipped|length)"')" 1/1
+check "member cannot import" "$(callc "$MEM" POST /members/import -d '{"csv":"a"}')" 403
+CSVID=$(call "$SEA" GET /members | jq -r '.[]|select(.name=="Ruiz, Ana").id')
+
+echo "-- activity log"
+check "SEA admin sees the log" "$([[ $(call "$SEA" GET /audit | jq length) -ge 5 ]] && echo yes)" yes
+check "log records the approval" "$(call "$SEA" GET /audit | jq --arg e "$J" '[.[]|select(.action=="request.approve" and .targetEmail==$e)]|length')" 1
+check "UC3M admin's log has only UC3M entries" "$(call "$CLUB" GET /audit | jq '[.[]|select(.club!="UC3M")]|length')" 0
+check "member cannot see the log" "$(callc "$MEM" GET /audit)" 403
+callc "$SEA" DELETE "/members/$NEWID" >/dev/null; callc "$SEA" DELETE "/members/$CSVID" >/dev/null
+
 echo "-- browser and website"
 check "CORS pre-check ok" "$(code -X OPTIONS -H 'Origin: https://example.com' -H 'Access-Control-Request-Method: PUT' -H 'Access-Control-Request-Headers: authorization,content-type' "$API_URL/members/x")" 204
 if [[ -n "${APP_ID:-}" ]]; then
   check "website is online" "$(code "https://main.$APP_ID.amplifyapp.com/")" 200
+  check "events data is published" "$(curl -s "https://main.$APP_ID.amplifyapp.com/events.json" | jq length)" 9
   check "website has config" "$(curl -s "https://main.$APP_ID.amplifyapp.com/config.js" | grep -c "$CLIENT_ID")" 1
 fi
 

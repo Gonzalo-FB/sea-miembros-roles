@@ -1,0 +1,11 @@
+[
+  {"date": "2026-12-10", "club": "UC3M", "title": "Pitch night: ideas de primer año", "place": "Campus Getafe"},
+  {"date": "2026-12-12", "club": "SEA", "title": "Networking inter-clubs SEA", "place": "Madrid"},
+  {"date": "2026-12-15", "club": "UPM", "title": "Taller: validar tu idea en 48 h", "place": "ETSI Industriales"},
+  {"date": "2026-12-17", "club": "ICADE", "title": "Charla con fundadores", "place": "Alberto Aguilera"},
+  {"date": "2027-01-14", "club": "UC3M", "title": "Workshop AWS para startups", "place": "Puerta de Toledo"},
+  {"date": "2027-01-20", "club": "UCM", "title": "Demo day de proyectos", "place": "Moncloa"},
+  {"date": "2027-01-22", "club": "CUNEF", "title": "Finanzas para emprendedores", "place": "CUNEF"},
+  {"date": "2027-01-28", "club": "UE", "title": "Hackathon de producto", "place": "Villaviciosa de Odón"},
+  {"date": "2027-02-04", "club": "UCJC", "title": "Mentoring abierto", "place": "Villafranca"}
+]
