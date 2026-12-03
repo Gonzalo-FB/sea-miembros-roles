@@ -51,7 +51,8 @@ echo "  OK: $ARN"
 # ---------- shared pieces (used by a full deploy and by "upgrade") ----------
 AUTH_ROUTES=("GET /me" "GET /members" "POST /members" "PUT /members/{id}" "DELETE /members/{id}"
   "POST /members/{id}/access" "DELETE /members/{id}/access" "POST /members/import"
-  "GET /join-requests" "POST /join-requests/{id}/approve" "POST /join-requests/{id}/reject" "GET /audit")
+  "GET /join-requests" "POST /join-requests/{id}/approve" "POST /join-requests/{id}/reject" "GET /audit"
+  "PUT /me/profile" "PUT /members/{id}/profile")
 PUBLIC_ROUTES=("POST /join-requests" "GET /public/clubs")   # no login: ask to join, clubs for that form
 
 write_policy() { # $1 = ARN of the members table, $2 = user pool id
@@ -118,6 +119,32 @@ add_test_user() { # key group club Name_With_Underscores Position_With_Underscor
   echo "$1 $EMAIL $PW" >> test-users.txt
 }
 
+# Made-up demo profiles (bio, skills, who shares their email). Only fills profiles that are still empty.
+seed_profiles() {
+  local id email bio skills show
+  while IFS='|' read -r email bio skills show; do
+    id=$(aws dynamodb scan --table-name "$TABLE" --filter-expression "email = :e" \
+      --expression-attribute-values "$(jq -nc --arg e "$email" '{":e":{S:$e}}')" --query 'Items[0].id.S' --output text)
+    [[ -z "$id" || "$id" == None ]] && continue
+    aws dynamodb update-item --table-name "$TABLE" --key "$(jq -nc --arg i "$id" '{id:{S:$i}}')" \
+      --condition-expression "attribute_not_exists(bio)" \
+      --update-expression "SET bio = :b, skills = :s, showEmail = :v, showPhone = :f" \
+      --expression-attribute-values "$(jq -nc --arg b "$bio" --arg s "$skills" --argjson v "$show" \
+        '{":b":{S:$b},":s":{L:($s|split(",")|map({S:.}))},":v":{BOOL:$v},":f":{BOOL:false}}')" >/dev/null 2>&1 || true
+  done <<'PROFILES'
+lucia.martin@example.com|Tesorera del club. Me interesan las finanzas de startups y el venture capital.|Finanzas,Fintech,Excel|true
+pablo.serrano@example.com|Organizo los eventos del club y busco ponentes.|Eventos,Comunicación,Networking|false
+marta.iglesias@example.com|Ingeniera industrial. Hardware y prototipado rápido.|Hardware,Prototipado,IoT|true
+diego.navarro@example.com|Llevo las redes del club. Diseño y marca personal.|Marketing,Diseño,Redes sociales|false
+sara.ortega@example.com|Presidenta del club de ICADE. Derecho y startups legaltech.|Legaltech,Derecho,Liderazgo|true
+elena.castro@example.com|Salud digital y emprendimiento social.|Healthtech,Impacto social|false
+hugo.romero@example.com|Busco alianzas con empresas para el club.|Partnerships,Ventas,Negociación|true
+alvaro.gil@example.com|Desarrollador full-stack. Me gustan los hackathons.|Programación,IA,AWS|true
+carmen.rubio@example.com|Finanzas y fintech. Presidenta del club de CUNEF.|Fintech,Finanzas,Inversión|false
+nicolas.prieto@example.com|Eventos y comunidad.|Eventos,Comunidad|false
+PROFILES
+}
+
 # ---------- update-only modes ----------
 publish_web() {
   # shellcheck disable=SC1090
@@ -162,6 +189,7 @@ if [[ "$MODE" == upgrade ]]; then
   step "Making sure every role exists (adds Moderador if missing) and a moderator test login"
   ensure_groups
   grep -q "^moderator " test-users.txt 2>/dev/null || add_test_user moderator moderator UC3M Moderador_UC3M Comunicación
+  [[ "$SEED_DEMO" == 1 ]] && { echo "  filling empty demo profiles"; seed_profiles; }
   step "Updating the Lambda's permissions"
   write_policy "$(aws dynamodb describe-table --table-name "$TABLE" --query Table.TableArn --output text)" "$POOL_ID"
   sleep 8
@@ -252,6 +280,7 @@ alvaro.gil Álvaro_Gil UE Presidencia
 carmen.rubio Carmen_Rubio CUNEF Presidencia
 nicolas.prieto Nicolás_Prieto CUNEF Eventos
 DEMO
+  echo "  adding made-up demo profiles"; seed_profiles
   echo "  adding 2 made-up pending join requests"
   for r in "laura.perez|Laura Pérez|UC3M|Me interesa organizar eventos con el club" "tomas.vega|Tomás Vega|UPM|"; do
     IFS='|' read -r slug name club msg <<<"$r"

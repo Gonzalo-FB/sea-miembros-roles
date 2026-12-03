@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  callerFromClaims, canManage, canAdminClub, canReviewClub, assignableRoles, visibleMember, cleanMember,
+  callerFromClaims, canManage, canAdminClub, canReviewClub, assignableRoles, visibleMember, cleanMember, cleanProfile,
   cleanJoinRequest, editProblem, parseCsv, normaliseRole,
 } from "../lambda/rules.mjs";
 
@@ -40,10 +40,31 @@ test("member manages nothing", () => {
   assert.ok(!canManage({ role: null }, rec("UC3M")));
 });
 
-test("members only see emails of their own club", () => {
-  assert.equal(visibleMember(member, rec("UPM")).email, "");
-  assert.equal(visibleMember(member, rec("UC3M")).email, "n@x.es");
-  assert.equal(visibleMember(uc3mAdmin, rec("UPM")).email, "n@x.es");
+test("privacy: email and phone are opt-in; admins and the person see everything", () => {
+  const priv = rec("UC3M", "member", { phone: "600", bio: "Hola", skills: ["IA"] });
+  const open = rec("UPM", "member", { phone: "600", showEmail: true, showPhone: true });
+  assert.equal(visibleMember(member, priv).email, "");
+  assert.equal(visibleMember(member, priv).phone, "");
+  assert.equal(visibleMember(member, priv).bio, "Hola");
+  assert.deepEqual(visibleMember(member, priv).skills, ["IA"]);
+  assert.equal(visibleMember(member, open).email, "n@x.es");
+  assert.equal(visibleMember(member, open).phone, "600");
+  assert.equal(visibleMember(uc3mAdmin, rec("UPM", "member", { phone: "600" })).phone, "600");
+  assert.equal(visibleMember(sea, priv).email, "n@x.es");
+  assert.equal(visibleMember({ ...member, email: "n@x.es" }, priv).phone, "600");
+});
+
+test("profile validation", () => {
+  const v = cleanProfile({ bio: "x".repeat(400), skills: "Fintech, fintech, IA, , " + "y".repeat(50), showEmail: true, showPhone: "yes" }).values;
+  assert.equal(v.bio.length, 280);
+  assert.deepEqual(v.skills, ["Fintech", "IA", "y".repeat(30)]);
+  assert.equal(v.showEmail, true); assert.equal(v.showPhone, false);
+  assert.equal(cleanProfile({ skills: Array.from({ length: 15 }, (_, i) => "s" + i) }).values.skills.length, 10);
+  assert.ok(cleanProfile({ linkedin: "https://evil.com/in/x" }).error);
+  assert.ok(cleanProfile({ linkedin: "javascript:alert(1)" }).error);
+  assert.equal(cleanProfile({ linkedin: "https://www.linkedin.com/in/ana" }).values.linkedin, "https://www.linkedin.com/in/ana");
+  assert.ok(cleanProfile({ phone: "call me" }).error);
+  assert.equal(cleanProfile({ phone: "+34 600 000 000" }).values.phone, "+34 600 000 000");
 });
 
 test("member record validation", () => {
@@ -90,7 +111,7 @@ test("moderator: reviews own club's requests and log, changes nothing", () => {
   assert.ok(!canManage(mod, rec("UC3M")));
   assert.deepEqual(assignableRoles(mod), []);
   assert.equal(visibleMember(mod, rec("UPM")).email, "");
-  assert.equal(visibleMember(mod, rec("UC3M")).email, "n@x.es");
+  assert.equal(visibleMember(mod, rec("UC3M", "member", { showEmail: true })).email, "n@x.es");
 });
 
 test("who can hand out which roles", () => {

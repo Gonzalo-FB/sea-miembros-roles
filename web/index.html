@@ -174,6 +174,19 @@
   .secret { display: flex; align-items: center; justify-content: space-between; gap: 10px; font: 700 1.1rem ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--blue-50); border: 1px dashed #b8c8f5; padding: 12px 14px; border-radius: 12px; letter-spacing: .05em; color: var(--navy-800); margin-top: 12px; }
   .secret button { font-family: Inter, system-ui, sans-serif; font-size: .8rem; padding: 6px 10px; }
   .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--navy-800); color: #fff; padding: 11px 18px; border-radius: 12px; font-size: .9rem; font-weight: 500; box-shadow: 0 10px 30px rgba(7,22,48,.3); z-index: 20; }
+  .skills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .skill { font-size: .72rem; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: #f1f4f9; color: var(--text); border: 1px solid var(--line); }
+  td .skills { margin-top: 4px; }
+  .name-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--ink); font-weight: 600; cursor: pointer; text-align: left; }
+  .name-btn:hover { color: var(--blue-600); text-decoration: underline; }
+  .bio { color: var(--text); margin: 10px 0 0; font-size: .93rem; }
+  .prof-head { display: flex; gap: 14px; align-items: center; }
+  .prof-head .avatar { width: 52px; height: 52px; font-size: 1rem; margin: 0; }
+  .prof-meta { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 16px 0 0; font-size: .9rem; }
+  .prof-meta dt { color: var(--muted); } .prof-meta dd { margin: 0; font-weight: 600; word-break: break-word; }
+  .check { display: flex; gap: 10px; align-items: center; font-size: .9rem; color: var(--text); font-weight: 500; margin: 10px 0 0; }
+  .check input { width: auto; }
+  .card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   footer { color: var(--muted); font-size: .8rem; text-align: center; padding: 0 0 30px; }
   body.signed-out footer { display: none; }
 
@@ -274,7 +287,8 @@
       <div class="card"><div class="eyebrow">Roles en la plataforma</div><div class="split" id="roleSplit"></div></div>
     </div>
     <div class="grid2">
-      <div class="card profile"><div class="eyebrow">Mi perfil</div><dl id="profile"></dl></div>
+      <div class="card profile"><div class="card-head"><div class="eyebrow">Mi perfil</div><button class="link" id="editMyProfile" type="button">Editar mi perfil</button></div>
+        <dl id="profile"></dl><p class="bio" id="myBio"></p><div class="skills" id="mySkills"></div></div>
       <div class="card events"><div class="eyebrow">Próximos eventos de tu club</div><ul id="events"></ul>
         <p class="fine">Datos de ejemplo. Aquí se conectará el módulo «Calendario compartido» usando el mismo login y el mismo club.</p></div>
     </div>
@@ -294,6 +308,7 @@
       <div class="toolbar">
         <input id="search" type="search" placeholder="Buscar por nombre, email o cargo" aria-label="Buscar">
         <select id="roleFilter" aria-label="Filtrar por rol"></select>
+        <select id="skillFilter" aria-label="Filtrar por habilidad"></select>
         <span class="grow"></span>
         <button id="exportBtn" type="button">Exportar CSV</button>
         <button id="importBtn" type="button" class="hidden">Importar CSV</button>
@@ -303,7 +318,7 @@
       <div class="table-wrap">
         <table>
           <thead><tr>
-            <th>Nombre</th><th>Club</th><th class="hide-sm hide-md">Cargo</th><th>Rol</th>
+            <th>Nombre</th><th>Club</th><th class="hide-sm hide-md">Cargo y habilidades</th><th>Rol</th>
             <th class="hide-sm">Email</th><th></th>
           </tr></thead>
           <tbody id="rows"></tbody>
@@ -329,6 +344,28 @@
       <button type="button" id="cancelBtn">Cancelar</button>
       <button class="primary" id="saveBtn">Guardar</button>
     </div>
+  </form>
+</dialog>
+
+<dialog id="profDlg">
+  <div class="prof-head"><span class="avatar" id="pAvatar"></span><div><h3 id="pName"></h3><div id="pBadges"></div></div></div>
+  <p class="bio" id="pBio"></p><div class="skills" id="pSkills"></div>
+  <dl class="prof-meta" id="pMeta"></dl>
+  <div class="row"><button type="button" class="link hidden" id="pEdit">Editar perfil</button><button type="button" class="primary" id="pClose">Cerrar</button></div>
+</dialog>
+
+<dialog id="myProfDlg">
+  <form id="myProfForm">
+    <h3 id="myProfTitle">Editar perfil</h3>
+    <p class="muted" style="margin:0;font-size:.88rem">Tu nombre, club, cargo y perfil son visibles para la SEA. El email y el teléfono solo si tú quieres; los admins siempre los ven.</p>
+    <label for="pfBio">Sobre mí (máx. 280)</label><input id="pfBio" maxlength="280" placeholder="Qué haces en el club, qué te interesa">
+    <label for="pfSkills">Habilidades e intereses (separadas por comas, máx. 10)</label><input id="pfSkills" placeholder="Fintech, Marketing, IA">
+    <label for="pfLinkedin">LinkedIn (opcional)</label><input id="pfLinkedin" type="url" placeholder="https://www.linkedin.com/in/...">
+    <label for="pfPhone">Teléfono (opcional)</label><input id="pfPhone" placeholder="+34 600 000 000">
+    <label class="check"><input type="checkbox" id="pfShowEmail"> Mostrar mi email a los demás miembros</label>
+    <label class="check"><input type="checkbox" id="pfShowPhone"> Mostrar mi teléfono a los demás miembros</label>
+    <p id="pfErr" class="err" role="alert"></p>
+    <div class="row"><button type="button" id="pfCancel">Cancelar</button><button class="primary" id="pfSave">Guardar</button></div>
   </form>
 </dialog>
 
@@ -410,9 +447,11 @@ const isMe = (m) => m.email && me.email && m.email.toLowerCase() === me.email;
 function filtered() {
   const q = $("search").value.trim().toLowerCase();
   const rf = $("roleFilter").value;
+  const sf = $("skillFilter").value.toLowerCase();
   return members.filter(m =>
     (!clubFilter || m.club === clubFilter) && (!rf || m.role === rf) &&
-    (!q || [m.name, m.email, m.position].some(v => String(v ?? "").toLowerCase().includes(q))));
+    (!sf || (m.skills || []).some(k => k.toLowerCase() === sf)) &&
+    (!q || [m.name, m.email, m.position, m.bio, ...(m.skills || [])].some(v => String(v ?? "").toLowerCase().includes(q))));
 }
 
 function render() {
@@ -452,18 +491,24 @@ function render() {
       manage ? `<button class="link danger" data-act="del" data-id="${esc(m.id)}">Eliminar</button>` : "",
     ].join("") : "";
     return `<tr>
-      <td class="name"><span class="avatar" aria-hidden="true">${esc(initials(m.name))}</span><b>${esc(m.name)}</b>${isMe(m) ? '<span class="badge you">Tú</span>' : ""}${m.hasAccess ? '<span class="dot" title="Tiene acceso a la plataforma" aria-label="con acceso"></span>' : ""}</td>
+      <td class="name"><span class="avatar" aria-hidden="true">${esc(initials(m.name))}</span><button class="name-btn" data-act="view" data-id="${esc(m.id)}">${esc(m.name)}</button>${isMe(m) ? '<span class="badge you">Tú</span>' : ""}${m.hasAccess ? '<span class="dot" title="Tiene acceso a la plataforma" aria-label="con acceso"></span>' : ""}</td>
       <td><span class="club-tag">${esc(m.club)}</span></td>
-      <td class="hide-sm hide-md muted">${esc(m.position) || "—"}</td>
+      <td class="hide-sm hide-md muted">${esc(m.position) || "—"}${(m.skills || []).length ? `<div class="skills">${m.skills.slice(0, 3).map(k => `<span class="skill">${esc(k)}</span>`).join("")}</div>` : ""}</td>
       <td><span class="badge r-${esc(m.role)}">${esc(ROLE_LABEL[m.role] || m.role)}</span></td>
-      <td class="hide-sm">${m.email ? esc(m.email) : '<span class="muted">Solo visible para su club</span>'}</td>
+      <td class="hide-sm">${m.email ? esc(m.email) : '<span class="muted">Privado</span>'}</td>
       <td class="actions">${actions}</td></tr>`;
   }).join("") || `<tr><td class="empty" colspan="6">${members.length ? "Ningún miembro coincide con los filtros." : "Todavía no hay miembros."}</td></tr>`;
 }
 
 async function load() {
   $("appErr").textContent = "";
-  try { members = await api("GET", "/members"); render(); }
+  try {
+    members = await api("GET", "/members");
+    const cur = $("skillFilter").value;
+    const all = [...new Set(members.flatMap(m => m.skills || []).map(k => k.trim()))].sort((a, b) => a.localeCompare(b, "es"));
+    $("skillFilter").innerHTML = `<option value="">Todas las habilidades</option>` + all.map(k => `<option ${k === cur ? "selected" : ""}>${esc(k)}</option>`).join("");
+    render();
+  }
   catch (e) { $("appErr").textContent = e.message; }
 }
 
@@ -564,6 +609,7 @@ $("rows").onclick = async (e) => {
   const { act, id } = e.target.dataset || {};
   if (!act) return;
   const m = members.find(x => x.id === id);
+  if (act === "view") viewProfile(m);
   if (act === "edit") openEditor(m);
   if (act === "del") confirmBox("¿Eliminar miembro?", `${m.name} (${m.club}) se eliminará del directorio${m.hasAccess ? " y perderá el acceso" : ""}.`, "Eliminar",
     async () => { await api("DELETE", "/members/" + encodeURIComponent(id)); toast("Miembro eliminado"); await load(); });
@@ -584,7 +630,54 @@ function renderProfile() {
   const rows = [["Nombre", me.name || "—"], ["Email", me.email], ["Club", me.club || "—"],
     ["Rol", ROLE_LABEL[me.role]], ["Cargo", me.position || "—"]];
   $("profile").innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
+  const p = me.profile || {};
+  $("myBio").textContent = p.bio || "Aún no has escrito nada sobre ti.";
+  $("myBio").classList.toggle("muted", !p.bio);
+  $("mySkills").innerHTML = (p.skills || []).map(k => `<span class="skill">${esc(k)}</span>`).join("");
+  $("editMyProfile").classList.toggle("hidden", !me.memberId);
 }
+
+// ---------- Member profiles ----------
+const UNIVERSITY = { UC3M: "Universidad Carlos III de Madrid", UPM: "Universidad Politécnica de Madrid", ICADE: "Universidad Pontificia Comillas (ICADE)",
+  UCJC: "Universidad Camilo José Cela", UCM: "Universidad Complutense de Madrid", UE: "Universidad Europea", CUNEF: "CUNEF Universidad" };
+let viewing = null, profTarget = null;
+function viewProfile(m) {
+  viewing = m;
+  $("pAvatar").textContent = initials(m.name); $("pName").textContent = m.name;
+  $("pBadges").innerHTML = `<span class="badge r-${esc(m.role)}">${esc(ROLE_LABEL[m.role] || m.role)}</span> <span class="club-tag">${esc(m.club)}</span>`;
+  $("pBio").textContent = m.bio || ""; $("pBio").classList.toggle("hidden", !m.bio);
+  $("pSkills").innerHTML = (m.skills || []).map(k => `<span class="skill">${esc(k)}</span>`).join("");
+  const rows = [["Universidad", UNIVERSITY[m.club] || m.club], ["Cargo", m.position || "—"],
+    ["Email", m.email || "No lo comparte"], ...(m.phone ? [["Teléfono", m.phone]] : [])];
+  $("pMeta").innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("") +
+    (m.linkedin ? `<dt>LinkedIn</dt><dd><a href="${esc(m.linkedin)}" target="_blank" rel="noopener noreferrer">Ver perfil</a></dd>` : "");
+  $("pEdit").classList.toggle("hidden", !(isMe(m) || canManage(m)));
+  $("profDlg").showModal();
+}
+function editProfile(m, mine) {
+  profTarget = mine ? null : m;
+  const p = mine ? (me.profile || {}) : m;
+  $("myProfTitle").textContent = mine ? "Editar mi perfil" : "Editar perfil de " + m.name;
+  $("pfBio").value = p.bio || ""; $("pfSkills").value = (p.skills || []).join(", ");
+  $("pfLinkedin").value = p.linkedin || ""; $("pfPhone").value = p.phone || "";
+  $("pfShowEmail").checked = !!p.showEmail; $("pfShowPhone").checked = !!p.showPhone; $("pfErr").textContent = "";
+  $("myProfDlg").showModal(); $("pfBio").focus();
+}
+$("editMyProfile").onclick = () => editProfile(null, true);
+$("pClose").onclick = () => $("profDlg").close();
+$("pEdit").onclick = () => { $("profDlg").close(); editProfile(viewing, isMe(viewing)); };
+$("pfCancel").onclick = () => $("myProfDlg").close();
+$("myProfForm").onsubmit = async (e) => {
+  e.preventDefault(); $("pfSave").disabled = true;
+  const body = { bio: $("pfBio").value, skills: $("pfSkills").value, linkedin: $("pfLinkedin").value, phone: $("pfPhone").value,
+    showEmail: $("pfShowEmail").checked, showPhone: $("pfShowPhone").checked };
+  try {
+    if (profTarget) await api("PUT", `/members/${encodeURIComponent(profTarget.id)}/profile`, body);
+    else { await api("PUT", "/me/profile", body); me = await api("GET", "/me"); renderProfile(); }
+    $("myProfDlg").close(); toast("Perfil guardado"); await load();
+  } catch (err) { $("pfErr").textContent = err.message; }
+  $("pfSave").disabled = false;
+};
 async function loadEvents() {
   try {
     const all = await (await fetch("events.json", { cache: "no-store" })).json();
@@ -730,6 +823,7 @@ $("newPwForm").onsubmit = async (e) => {
 $("logout").onclick = logout;
 $("search").oninput = render;
 $("roleFilter").onchange = render;
+$("skillFilter").onchange = render;
 $("clubChips").onclick = (e) => { const b = e.target.closest("[data-club]"); if (b) { clubFilter = b.dataset.club; render(); } };
 $("addBtn").onclick = () => openEditor(null);
 $("cancelBtn").onclick = () => $("editDlg").close();

@@ -32,8 +32,9 @@ check "member role + club" "$(call "$MEM" GET /me | jq -r '.role + "/" + .club')
 
 echo "-- viewing"
 check "member can view the directory" "$([[ $(call "$MEM" GET /members | jq length) -ge 4 ]] && echo yes)" yes
-check "member sees other clubs' emails hidden" "$(call "$MEM" GET /members | jq -r '[.[]|select(.club=="UPM")][0].email')" ""
-check "member sees own club's emails" "$(call "$MEM" GET /members | jq -r '[.[]|select(.club=="UC3M" and .email!="")]|length>0')" true
+check "member: private emails are hidden" "$(call "$MEM" GET /members | jq '[.[]|select((.showEmail|not) and .email!="" and .email!="member@example.com")]|length')" 0
+check "member: phones are never leaked unless shared" "$(call "$MEM" GET /members | jq '[.[]|select((.showPhone|not) and (.phone // "")!="")]|length')" 0
+check "member sees their own email" "$(call "$MEM" GET /members | jq -r '.[]|select(.email=="member@example.com")|.email')" member@example.com
 
 echo "-- adding"
 U="test.$(date +%s)@example.com"
@@ -123,9 +124,23 @@ check "moderator cannot remove members" "$(callc "$MOD" DELETE "/members/$M3ID")
 check "moderator cannot give access" "$(callc "$MOD" POST "/members/$M3ID/access")" 403
 check "moderator cannot import CSV" "$(callc "$MOD" POST /members/import -d '{"csv":"nombre,email,club\nA,a@x.es,UC3M"}')" 403
 check "moderator sees only own club's activity" "$(call "$MOD" GET /audit | jq '[.[]|select(.club!="UC3M")]|length')" 0
-check "moderator sees other clubs' emails hidden" "$(call "$MOD" GET /members | jq -r '[.[]|select(.club=="UPM")][0].email')" ""
+check "moderator: private emails are hidden" "$(call "$MOD" GET /members | jq '[.[]|select((.showEmail|not) and .email!="" and .email!="moderator@example.com")]|length')" 0
 check "club-admin can make someone moderator" "$(call "$CLUB" PUT "/members/$M3ID" -d "{\"name\":\"Para Moderar\",\"email\":\"$J3\",\"club\":\"UC3M\",\"role\":\"moderator\"}" | jq -r .role)" moderator
 callc "$CLUB" DELETE "/members/$M3ID" >/dev/null
+
+echo "-- profiles and privacy"
+P1='{"bio":"Me gusta el fintech","skills":"Fintech, IA","linkedin":"https://www.linkedin.com/in/demo","phone":"+34 600 111 222","showEmail":true,"showPhone":false}'
+check "member edits own profile" "$(call "$MEM" PUT /me/profile -d "$P1" | jq -r '.skills|join(",")')" "Fintech,IA"
+check "/me returns the profile" "$(call "$MEM" GET /me | jq -r '.profile.bio')" "Me gusta el fintech"
+check "others see the shared email" "$(call "$MOD" GET /members | jq -r '.[]|select(.bio=="Me gusta el fintech")|.email')" member@example.com
+check "others don't see the private phone" "$(call "$MOD" GET /members | jq -r '.[]|select(.bio=="Me gusta el fintech")|.phone')" ""
+check "admins see the private phone" "$(call "$UPM" GET /members | jq -r '.[]|select(.email=="member@example.com")|.phone')" "+34 600 111 222"
+check "bad LinkedIn link refused" "$(callc "$MEM" PUT /me/profile -d '{"linkedin":"https://evil.example/x"}')" 400
+MEMID=$(call "$SEA" GET /members | jq -r '.[]|select(.email=="member@example.com").id')
+check "club admin edits a profile in own club" "$(call "$CLUB" PUT "/members/$MEMID/profile" -d '{"bio":"Editado por admin","skills":"Eventos"}' | jq -r .bio)" "Editado por admin"
+check "UPM admin cannot edit a UC3M profile" "$(callc "$UPM" PUT "/members/$MEMID/profile" -d '{"bio":"x"}')" 403
+check "moderator cannot edit someone else's profile" "$(callc "$MOD" PUT "/members/$MEMID/profile" -d '{"bio":"x"}')" 403
+check "email hidden again after opting out" "$(call "$MEM" PUT /me/profile -d '{"bio":"","skills":"","showEmail":false}' >/dev/null; call "$MOD" GET /members | jq -r '.[]|select(.name=="Miembro UC3M")|.email')" ""
 
 echo "-- CSV import"
 CSV=$'Nombre;Email;Club;Cargo;Rol\n"Ruiz, Ana";csv1.'"$(date +%s)"$'@example.com;UPM;Eventos;Miembro\nSin Email;;UPM;;Miembro\n'

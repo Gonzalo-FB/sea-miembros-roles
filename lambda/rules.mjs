@@ -46,11 +46,28 @@ export function assignableRoles(me) {
   return [];
 }
 
-// What a user may see of a member record: members and moderators only see emails of their own club.
+// What a user may see of a member record.
+// Admins (SEA and club) and the person themself see everything. Everyone else sees the public profile
+// (name, club, position, role, bio, skills, LinkedIn); email and phone only if the person opted in.
 export function visibleMember(me, item) {
-  const limited = me.role === "member" || me.role === "moderator";
-  if (!limited || item.club === me.club || item.email === me.email) return item;
-  return { ...item, email: "" };
+  const full = me.role === "sea-admin" || me.role === "club-admin" || item.email === me.email;
+  if (full) return item;
+  const { email, phone, ...rest } = item;
+  return { ...rest, email: item.showEmail ? email : "", phone: item.showPhone ? (phone || "") : "" };
+}
+
+// Clean the profile part of a record (editable by the person themself or by an admin who manages them).
+export function cleanProfile(body) {
+  const bio = String(body?.bio ?? "").trim().slice(0, 280);
+  const rawSkills = Array.isArray(body?.skills) ? body.skills : String(body?.skills ?? "").split(",");
+  const seen = new Set();
+  const skills = rawSkills.map((x) => String(x).trim().replace(/\s+/g, " ").slice(0, 30))
+    .filter((x) => x && !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase())).slice(0, 10);
+  const linkedin = String(body?.linkedin ?? "").trim().slice(0, 200);
+  if (linkedin && !/^https:\/\/([a-z]{2,3}\.)?linkedin\.com\/[^\s<>"]+$/i.test(linkedin)) return { error: "El enlace de LinkedIn debe empezar por https://linkedin.com/ o https://www.linkedin.com/" };
+  const phone = String(body?.phone ?? "").trim();
+  if (phone && !/^\+?[0-9 ()-]{6,20}$/.test(phone)) return { error: "El teléfono no es válido" };
+  return { values: { bio, skills, linkedin, phone, showEmail: body?.showEmail === true, showPhone: body?.showPhone === true } };
 }
 
 // Clean the fields of a member record. Club admins are kept inside their club and can't create SEA admins.

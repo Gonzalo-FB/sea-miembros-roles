@@ -11,7 +11,7 @@ import {
 import { randomUUID, randomInt } from "node:crypto";
 import {
   ROLES, DEFAULT_CLUBS, callerFromClaims, canManage, canReviewClub, visibleMember,
-  cleanMember, cleanJoinRequest, editProblem, normaliseRole, parseCsv,
+  cleanMember, cleanJoinRequest, cleanProfile, editProblem, normaliseRole, parseCsv,
 } from "./rules.mjs";
 
 const db = DynamoDBDocumentClient.from(new DynamoDBClient({}));
@@ -114,8 +114,10 @@ export const handler = async (event) => {
     switch (route) {
       case "GET /me": {
         const record = (await scanAll(TABLE)).find((m) => m.email === me.email) || null;
+        const profile = record ? { bio: record.bio || "", skills: record.skills || [], linkedin: record.linkedin || "",
+          phone: record.phone || "", showEmail: !!record.showEmail, showPhone: !!record.showPhone } : null;
         return reply(200, { ...me, name: record?.name || "", position: record?.position || "", memberId: record?.id || null,
-          clubs: CLUBS, roles: ROLES, demoMode: DEMO_MODE });
+          profile, clubs: CLUBS, roles: ROLES, demoMode: DEMO_MODE });
       }
 
       case "GET /members": {
@@ -154,6 +156,24 @@ export const handler = async (event) => {
         }
         await audit(me, "member.import", { club: me.role === "club-admin" ? me.club : "" }, { added: result.added, skipped: result.skipped.length });
         return reply(200, result);
+      }
+
+      // ---------- Profiles: the person themself, or an admin who manages them ----------
+      case "PUT /me/profile":
+      case "PUT /members/{id}/profile": {
+        const body = parse(event);
+        if (!body) return reply(400, { error: "Petición no válida" });
+        const old = route === "PUT /me/profile"
+          ? (await scanAll(TABLE)).find((m) => m.email === me.email)
+          : await getItem(TABLE, id);
+        if (!old) return reply(404, { error: "Miembro no encontrado" });
+        if (route !== "PUT /me/profile" && !canManage(me, old)) return reply(403, { error: "No tienes permiso para editar este perfil" });
+        const { values, error } = cleanProfile(body);
+        if (error) return reply(400, { error });
+        const item = { ...old, ...values, updatedAt: stamp(), updatedBy: me.email };
+        await put(TABLE, item);
+        await audit(me, "profile.update", item);
+        return reply(200, item);
       }
 
       case "PUT /members/{id}": {
