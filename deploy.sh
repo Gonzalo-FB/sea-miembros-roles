@@ -230,6 +230,13 @@ alvaro.gil Álvaro_Gil UE Presidencia
 carmen.rubio Carmen_Rubio CUNEF Presidencia
 nicolas.prieto Nicolás_Prieto CUNEF Eventos
 DEMO
+  echo "  adding 2 made-up pending join requests"
+  for r in "laura.perez|Laura Pérez|UC3M|Me interesa organizar eventos con el club" "tomas.vega|Tomás Vega|UPM|"; do
+    IFS='|' read -r slug name club msg <<<"$r"
+    aws dynamodb put-item --table-name "$REQ_TABLE" --item "$(jq -nc --arg id "$(uuidgen | tr A-Z a-z)" --arg n "$name" \
+      --arg e "$slug@example.com" --arg c "$club" --arg m "$msg" --arg t "$now" \
+      '{id:{S:$id},name:{S:$n},email:{S:$e},club:{S:$c},message:{S:$m},status:{S:"pending"},createdAt:{S:$t}}')"
+  done
 fi
 
 # ---------- 5. Permission for the Lambda ----------

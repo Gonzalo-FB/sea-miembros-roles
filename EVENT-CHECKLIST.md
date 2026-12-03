@@ -3,7 +3,7 @@
 Fri 4 Dec 2026, 18:00 to 20:00. Open Claude Code in the `~/hackathon` folder.
 
 **First, at 18:00, ask the organisers one question: "Can we use code we prepared before the event?"**
-- If yes, follow **Plan A** (the kit, base app live in about 10 minutes).
+- If yes, follow **Plan A** (the prepared app, live in about 10 minutes).
 - If no, follow **Plan B** (rebuild from scratch with prompts, base app live in about 45 to 60 minutes).
 
 ## Before you leave home
@@ -18,42 +18,46 @@ Fri 4 Dec 2026, 18:00 to 20:00. Open Claude Code in the `~/hackathon` folder.
 | Piece | AWS service |
 |---|---|
 | Sign-in, roles Admin SEA / Admin de club / Miembro | Amazon Cognito (user pool, 3 groups, custom attribute `club`) |
-| Member list | Amazon DynamoDB (on-demand table) |
+| Members, join requests, activity log | Amazon DynamoDB (3 on-demand tables) |
 | Permission rules per role and club, creating logins | AWS Lambda (Node.js 22) |
 | Only signed-in requests get through | Amazon API Gateway HTTP API with JWT authorizer |
-| Lambda permission (only its table, logs and user pool) | AWS IAM (one role) |
+| Lambda permission (only its tables, logs and user pool) | AWS IAM (one role) |
 | Public website | AWS Amplify Hosting (zip upload, no GitHub needed) |
 
 Region eu-north-1 for everything. Cost $0.
 
 ---
 
-## Plan A: use the kit (about 10 minutes to a live app)
+## Plan A: use the prepared app (live in about 10 minutes)
+
+The full app is already built and tested in the private repo `Gonzalo-FB/hackathon-prep`.
+At the event you only deploy it fresh, add one or two things, and submit.
 
 | Time | Step |
 |---|---|
-| 18:00 | Prompt A1 (5 min) |
-| 18:05 | Read the SEA brief with Rahul, pick fields and 1 or 2 extras (10 min) |
-| 18:15 | Prompt A2 (5 min) |
-| 18:20 | Prompt A3, extras (60 min max) |
-| 19:20 | Prompt A4 + B6 submission (25 min) |
-| 19:45 | Freeze. Practise the 1 minute demo. |
+| 18:00 | Prompt A1: sign in, get the code (5 min) |
+| 18:05 | Prompt A2: deploy with prefix `sea`, run the checks (10 min) |
+| 18:15 | Try it with Rahul on both laptops and phones. Note anything to fix. |
+| 18:30 | Prompt A3: one or two extras from the brief, one at a time (max 60 min) |
+| 19:30 | Prompt A4: make the repo public and submit (15 min). Texts are ready in SUBMISSION.md |
+| 19:45 | Freeze. Practise the 1-minute demo in SUBMISSION.md. |
 | After judging | Prompt CLEAN |
 
 **A1 (start)**
 ```
-Read CLAUDE.md. Copy everything from ~/hackathon-practice into this folder except
-state.env, test-users.txt, zip files and web/config.js. Then run aws sts
-get-caller-identity with profile hackathon; if the sign-in expired, run
-"aws login --profile hackathon" and I'll approve it in the browser. Confirm it's not root.
+Read CLAUDE.md. Check I'm signed in to AWS with profile hackathon (run "aws login
+--profile hackathon" if it expired, I'll approve it in the browser) and that it's not root.
+Then copy ~/hackathon-practice into this folder (the git history too), without state.env,
+test-users.txt, zip files or web/config.js. Run node --test tests/*.test.mjs.
 ```
 
 **A2 (deploy)**
 ```
-I approve these resources with prefix "sea": Cognito pool, DynamoDB table, Lambda,
-HTTP API, the one IAM role limited to that table, its logs and that user pool, and a
+I approve these resources with prefix "sea": Cognito pool, 3 DynamoDB tables, Lambda,
+HTTP API, the one IAM role limited to those tables, its logs and that user pool, and a
 public Amplify website. Run P=sea ./deploy.sh then ./test.sh, then check the page in your
-built-in browser on 127.0.0.1 as sea-admin, club-admin and member. Give me the link.
+built-in browser on 127.0.0.1 as sea-admin, club-admin and member. Give me the link and
+the test logins.
 ```
 
 **A3 (extras, one at a time)**
@@ -63,7 +67,14 @@ Keep it simple, update test.sh and the unit tests, run ./deploy.sh upgrade (keep
 logins and data), then node --test tests/*.test.mjs and ./test.sh.
 ```
 
-**A4 (repository)**: use prompt B6 below.
+**A4 (repository and submission)**
+```
+Check git status shows no state.env, test-users.txt or config.js, and no passwords or account
+IDs in the code. Commit, then create a PUBLIC GitHub repo "sea-miembros-roles" under
+Gonzalo-FB and push (I approve making it public). Update the live link in README.md.
+Then show me the texts from SUBMISSION.md with the real links filled in.
+```
+Then paste them into the "Entrega del proyecto" form and pick "Base de datos de miembros con roles".
 
 ---
 
@@ -153,6 +164,7 @@ commit, then ask me before creating the GitHub repository and pushing. Also give
 **CLEAN (after judging)**
 ```
 Run P=sea ./teardown.sh and show me that nothing named sea- is left in eu-north-1.
+Then ask me before deleting the practice- deployment (P=practice ./teardown.sh in ~/hackathon-practice).
 ```
 
 ---
