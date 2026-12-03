@@ -87,6 +87,37 @@ update_code() {
   aws lambda wait function-updated-v2 --function-name "$FN"
 }
 
+# Cognito groups = roles. Safe to run again: existing groups are left as they are.
+ensure_groups() {
+  local g
+  while read -r g prec desc; do
+    aws cognito-idp create-group --user-pool-id "$POOL_ID" --group-name "$g" --precedence "$prec" \
+      --description "${desc//_/ }" >/dev/null 2>&1 || true
+  done <<'GROUPS'
+sea-admin 1 Admin_SEA:_todos_los_clubs
+club-admin 2 Admin_de_su_club
+moderator 3 Moderador:_revisa_solicitudes_y_actividad_de_su_club
+member 4 Miembro:_solo_consulta
+GROUPS
+}
+
+put_member() { # name email club position role hasAccess
+  aws dynamodb put-item --table-name "$TABLE" --item "$(jq -nc --arg id "$(uuidgen | tr A-Z a-z)" --arg n "$1" --arg e "$2" \
+    --arg c "$3" --arg p "$4" --arg r "$5" --argjson a "$6" --arg t "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    '{id:{S:$id},name:{S:$n},email:{S:$e},club:{S:$c},position:{S:$p},role:{S:$r},hasAccess:{BOOL:$a},createdAt:{S:$t},createdBy:{S:"deploy.sh"}}')"
+}
+
+add_test_user() { # key group club Name_With_Underscores Position_With_Underscores
+  local EMAIL="$1@example.com" PW="Pr$(openssl rand -hex 6)x9"
+  (umask 077; touch test-users.txt)
+  aws cognito-idp admin-create-user --user-pool-id "$POOL_ID" --username "$EMAIL" --message-action SUPPRESS \
+    --user-attributes Name=email,Value="$EMAIL" Name=email_verified,Value=true Name=custom:club,Value="$3" >/dev/null
+  aws cognito-idp admin-set-user-password --user-pool-id "$POOL_ID" --username "$EMAIL" --password "$PW" --permanent
+  aws cognito-idp admin-add-user-to-group --user-pool-id "$POOL_ID" --username "$EMAIL" --group-name "$2"
+  put_member "${4//_/ }" "$EMAIL" "$3" "${5//_/ }" "$2" true
+  echo "$1 $EMAIL $PW" >> test-users.txt
+}
+
 # ---------- update-only modes ----------
 publish_web() {
   # shellcheck disable=SC1090
@@ -128,6 +159,9 @@ if [[ "$MODE" == upgrade ]]; then
       --key-schema AttributeName=id,KeyType=HASH --billing-mode PAY_PER_REQUEST --tags Key=Project,Value="$P" >/dev/null
     aws dynamodb wait table-exists --table-name "$t"; echo "  created $t"
   done
+  step "Making sure every role exists (adds Moderador if missing) and a moderator test login"
+  ensure_groups
+  grep -q "^moderator " test-users.txt 2>/dev/null || add_test_user moderator moderator UC3M Moderador_UC3M Comunicación
   step "Updating the Lambda's permissions"
   write_policy "$(aws dynamodb describe-table --table-name "$TABLE" --query Table.TableArn --output text)" "$POOL_ID"
   sleep 8
@@ -187,27 +221,15 @@ CLIENT_ID=$(aws cognito-idp create-user-pool-client --user-pool-id "$POOL_ID" --
   --no-generate-secret --explicit-auth-flows ALLOW_USER_PASSWORD_AUTH ALLOW_REFRESH_TOKEN_AUTH \
   --query UserPoolClient.ClientId --output text)
 save CLIENT_ID "$CLIENT_ID"
-aws cognito-idp create-group --user-pool-id "$POOL_ID" --group-name sea-admin  --precedence 1 --description "Admin SEA: todos los clubs" >/dev/null
-aws cognito-idp create-group --user-pool-id "$POOL_ID" --group-name club-admin --precedence 2 --description "Admin de su club" >/dev/null
-aws cognito-idp create-group --user-pool-id "$POOL_ID" --group-name member     --precedence 3 --description "Miembro: solo consulta" >/dev/null
+ensure_groups
 
 step "Test logins (passwords in test-users.txt, never in git) and their member records"
 umask 077; : > test-users.txt
 now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-put_member() { # name email club position role hasAccess
-  aws dynamodb put-item --table-name "$TABLE" --item "{\"id\":{\"S\":\"$(uuidgen | tr A-Z a-z)\"},\"name\":{\"S\":\"$1\"},\"email\":{\"S\":\"$2\"},\"club\":{\"S\":\"$3\"},\"position\":{\"S\":\"$4\"},\"role\":{\"S\":\"$5\"},\"hasAccess\":{\"BOOL\":$6},\"createdAt\":{\"S\":\"$now\"},\"createdBy\":{\"S\":\"deploy.sh\"}}"
-}
-while read -r key group club name position; do
-  EMAIL="$key@example.com"; PW="Pr$(openssl rand -hex 6)x9"
-  aws cognito-idp admin-create-user --user-pool-id "$POOL_ID" --username "$EMAIL" --message-action SUPPRESS \
-    --user-attributes Name=email,Value="$EMAIL" Name=email_verified,Value=true Name=custom:club,Value="$club" >/dev/null
-  aws cognito-idp admin-set-user-password --user-pool-id "$POOL_ID" --username "$EMAIL" --password "$PW" --permanent
-  aws cognito-idp admin-add-user-to-group --user-pool-id "$POOL_ID" --username "$EMAIL" --group-name "$group"
-  put_member "${name//_/ }" "$EMAIL" "$club" "${position//_/ }" "$group" true
-  echo "$key $EMAIL $PW" >> test-users.txt
-done <<'USERS'
+while read -r key group club name position; do add_test_user "$key" "$group" "$club" "$name" "$position"; done <<'USERS'
 sea-admin sea-admin UC3M Admin_SEA Coordinación_SEA
 club-admin club-admin UC3M Admin_Club_UC3M Presidencia
+moderator moderator UC3M Moderador_UC3M Comunicación
 member member UC3M Miembro_UC3M Miembro
 upm-admin club-admin UPM Admin_Club_UPM Presidencia
 USERS

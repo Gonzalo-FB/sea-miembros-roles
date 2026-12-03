@@ -1,7 +1,9 @@
 // Permission and validation rules for the SEA member database.
 // Pure functions with no AWS calls, so they can be unit-tested offline (see tests/rules.test.mjs).
 
-export const ROLES = ["member", "club-admin", "sea-admin"];
+// From least to most power. Moderators review join requests and see their club's activity,
+// but cannot change member records or roles.
+export const ROLES = ["member", "moderator", "club-admin", "sea-admin"];
 export const DEFAULT_CLUBS = ["UC3M", "UPM", "ICADE", "UCJC", "UCM", "UE", "CUNEF"];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -12,6 +14,7 @@ export function callerFromClaims(c = {}) {
     : String(raw).replace(/^\[|\]$/g, "").split(/[ ,]+/).filter(Boolean);
   const role = groups.includes("sea-admin") ? "sea-admin"
     : groups.includes("club-admin") ? "club-admin"
+    : groups.includes("moderator") ? "moderator"
     : groups.includes("member") ? "member" : null;
   return { email: String(c.email || "").toLowerCase(), club: c["custom:club"] || null, role };
 }
@@ -24,15 +27,29 @@ export function canManage(me, item) {
   return false;
 }
 
-// May this user add members or handle join requests for this club?
+// May this user add members to this club (and import CSV)? Admins only.
 export function canAdminClub(me, club) {
   if (me?.role === "sea-admin") return true;
   return me?.role === "club-admin" && me.club === club;
 }
 
-// What a user may see of a member record: members only see emails of their own club.
+// May this user review join requests and see the activity log of this club? Admins and moderators.
+export function canReviewClub(me, club) {
+  if (me?.role === "sea-admin") return true;
+  return (me?.role === "club-admin" || me?.role === "moderator") && me.club === club;
+}
+
+// Roles a user may hand out. Club admins can name moderators and other club admins, never SEA admins.
+export function assignableRoles(me) {
+  if (me?.role === "sea-admin") return ROLES;
+  if (me?.role === "club-admin") return ROLES.filter((r) => r !== "sea-admin");
+  return [];
+}
+
+// What a user may see of a member record: members and moderators only see emails of their own club.
 export function visibleMember(me, item) {
-  if (me.role !== "member" || item.club === me.club || item.email === me.email) return item;
+  const limited = me.role === "member" || me.role === "moderator";
+  if (!limited || item.club === me.club || item.email === me.email) return item;
   return { ...item, email: "" };
 }
 
@@ -106,5 +123,5 @@ export function parseCsv(text) {
   return rows.slice(1).map((r) => Object.fromEntries(head.map((k, i) => [k, (r[i] ?? "").trim()]).filter(([k]) => k)));
 }
 
-const ROLE_ALIASES = { "admin sea": "sea-admin", "admin de club": "club-admin", "miembro": "member" };
+const ROLE_ALIASES = { "admin sea": "sea-admin", "admin de club": "club-admin", "moderador": "moderator", "miembro": "member" };
 export const normaliseRole = (r) => ROLE_ALIASES[String(r || "").toLowerCase()] || r;

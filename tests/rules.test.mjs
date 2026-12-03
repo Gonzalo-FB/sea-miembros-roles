@@ -2,13 +2,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  callerFromClaims, canManage, canAdminClub, visibleMember, cleanMember,
+  callerFromClaims, canManage, canAdminClub, canReviewClub, assignableRoles, visibleMember, cleanMember,
   cleanJoinRequest, editProblem, parseCsv, normaliseRole,
 } from "../lambda/rules.mjs";
 
 const sea = { role: "sea-admin", club: "UC3M", email: "sea@x.es" };
 const uc3mAdmin = { role: "club-admin", club: "UC3M", email: "a@uc3m.es" };
 const member = { role: "member", club: "UC3M", email: "m@uc3m.es" };
+const mod = { role: "moderator", club: "UC3M", email: "mod@uc3m.es" };
 const rec = (club, role = "member", extra = {}) => ({ id: "1", name: "N", email: "n@x.es", club, role, ...extra });
 
 test("roles come from Cognito groups, strongest wins", () => {
@@ -78,4 +79,24 @@ test("CSV import: Spanish headers, quotes, semicolons, BOM", () => {
   assert.equal(rows[1].position, 'Dice "hola"');
   assert.equal(normaliseRole(rows[1].role), "club-admin");
   assert.deepEqual(parseCsv(""), []);
+});
+
+test("moderator: reviews own club's requests and log, changes nothing", () => {
+  assert.equal(callerFromClaims({ "cognito:groups": "[member moderator]" }).role, "moderator");
+  assert.equal(callerFromClaims({ "cognito:groups": "[moderator club-admin]" }).role, "club-admin");
+  assert.ok(canReviewClub(mod, "UC3M"));
+  assert.ok(!canReviewClub(mod, "UPM"));
+  assert.ok(!canAdminClub(mod, "UC3M"));
+  assert.ok(!canManage(mod, rec("UC3M")));
+  assert.deepEqual(assignableRoles(mod), []);
+  assert.equal(visibleMember(mod, rec("UPM")).email, "");
+  assert.equal(visibleMember(mod, rec("UC3M")).email, "n@x.es");
+});
+
+test("who can hand out which roles", () => {
+  assert.deepEqual(assignableRoles(sea), ["member", "moderator", "club-admin", "sea-admin"]);
+  assert.deepEqual(assignableRoles(uc3mAdmin), ["member", "moderator", "club-admin"]);
+  assert.deepEqual(assignableRoles(member), []);
+  assert.equal(cleanMember({ name: "A", email: "a@b.es", club: "UC3M", role: "moderator" }, uc3mAdmin).values.role, "moderator");
+  assert.ok(canReviewClub(uc3mAdmin, "UC3M") && canReviewClub(sea, "CUNEF") && !canReviewClub(member, "UC3M"));
 });

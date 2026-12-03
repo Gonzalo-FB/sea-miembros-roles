@@ -10,7 +10,7 @@ import {
 } from "@aws-sdk/client-cognito-identity-provider";
 import { randomUUID, randomInt } from "node:crypto";
 import {
-  ROLES, DEFAULT_CLUBS, callerFromClaims, canManage, canAdminClub, visibleMember,
+  ROLES, DEFAULT_CLUBS, callerFromClaims, canManage, canReviewClub, visibleMember,
   cleanMember, cleanJoinRequest, editProblem, normaliseRole, parseCsv,
 } from "./rules.mjs";
 
@@ -125,7 +125,7 @@ export const handler = async (event) => {
       }
 
       case "POST /members": {
-        if (me.role === "member") return reply(403, { error: "No tienes permiso para añadir miembros" });
+        if (me.role !== "sea-admin" && me.role !== "club-admin") return reply(403, { error: "No tienes permiso para añadir miembros" });
         const body = parse(event);
         if (!body) return reply(400, { error: "Petición no válida" });
         const { values, error } = cleanMember(body, me, CLUBS);
@@ -138,7 +138,7 @@ export const handler = async (event) => {
       }
 
       case "POST /members/import": {
-        if (me.role === "member") return reply(403, { error: "No tienes permiso para importar miembros" });
+        if (me.role !== "sea-admin" && me.role !== "club-admin") return reply(403, { error: "No tienes permiso para importar miembros" });
         const body = parse(event);
         const rows = (typeof body?.csv === "string" ? parseCsv(body.csv) : Array.isArray(body?.rows) ? body.rows : null)?.slice(0, 500);
         if (!rows?.length) return reply(400, { error: "El CSV está vacío o no tiene cabecera (nombre, email, club, cargo, rol)" });
@@ -209,7 +209,7 @@ export const handler = async (event) => {
       // ---------- Join requests (admins of that club) ----------
       case "GET /join-requests": {
         if (me.role === "member") return reply(403, { error: "No tienes permiso para ver solicitudes" });
-        const items = (await scanAll(REQUESTS)).filter((r) => r.status === "pending" && canAdminClub(me, r.club));
+        const items = (await scanAll(REQUESTS)).filter((r) => r.status === "pending" && canReviewClub(me, r.club));
         items.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
         return reply(200, items);
       }
@@ -218,7 +218,7 @@ export const handler = async (event) => {
       case "POST /join-requests/{id}/reject": {
         const r = await getItem(REQUESTS, id);
         if (!r || r.status !== "pending") return reply(404, { error: "Solicitud no encontrada o ya resuelta" });
-        if (!canAdminClub(me, r.club)) return reply(403, { error: "No tienes permiso sobre las solicitudes de este club" });
+        if (!canReviewClub(me, r.club)) return reply(403, { error: "No tienes permiso sobre las solicitudes de este club" });
         const approve = route.endsWith("approve");
         if (approve && await emailTaken(r.email)) return reply(409, { error: "Ya existe un miembro con ese email. Rechaza la solicitud." });
         await put(REQUESTS, { ...r, status: approve ? "approved" : "rejected", decidedAt: stamp(), decidedBy: me.email });
@@ -236,7 +236,7 @@ export const handler = async (event) => {
       case "GET /audit": {
         if (me.role === "member") return reply(403, { error: "No tienes permiso para ver la actividad" });
         let items = await scanAll(AUDIT);
-        if (me.role === "club-admin") items = items.filter((a) => a.club === me.club);
+        if (me.role !== "sea-admin") items = items.filter((a) => a.club === me.club);
         items.sort((a, b) => b.at.localeCompare(a.at));
         return reply(200, items.slice(0, 200));
       }

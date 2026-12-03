@@ -17,11 +17,12 @@ callc() { local t=$1 m=$2 path=$3; shift 3; code -X "$m" -H "Authorization: Bear
 long() { [[ ${#1} -gt 100 ]] && echo yes || echo no; }
 
 echo "-- signing in"
-SEA=$(token_for sea-admin); CLUB=$(token_for club-admin); MEM=$(token_for member); UPM=$(token_for upm-admin)
+SEA=$(token_for sea-admin); CLUB=$(token_for club-admin); MEM=$(token_for member); UPM=$(token_for upm-admin); MOD=$(token_for moderator)
 check "sea-admin can sign in" "$(long "$SEA")" yes
 check "club-admin UC3M can sign in" "$(long "$CLUB")" yes
 check "member UC3M can sign in" "$(long "$MEM")" yes
 check "club-admin UPM can sign in" "$(long "$UPM")" yes
+check "moderator UC3M can sign in" "$(long "$MOD")" yes
 
 echo "-- who am I"
 check "no token is refused" "$(code "$API_URL/members")" 401
@@ -105,6 +106,26 @@ check "approved person can log in (first login)" "$(login "$J" "$(echo "$A" | jq
 check "approving twice refused" "$(callc "$UPM" POST "/join-requests/$RID/approve")" 404
 check "reject a request" "$(call "$SEA" POST "/join-requests/$RID2/reject" | jq -r .status)" rejected
 NEWID=$(echo "$A" | jq -r .member.id)
+
+echo "-- moderator"
+J3="mod.$(date +%s)@example.com"
+pub "$(jq -nc --arg e "$J3" '{name:"Para Moderar",email:$e,club:"UC3M"}')" >/dev/null
+check "moderator role + club" "$(call "$MOD" GET /me | jq -r '.role + "/" + .club')" moderator/UC3M
+RID3=$(call "$MOD" GET /join-requests | jq -r --arg e "$J3" '.[]|select(.email==$e).id')
+check "moderator sees own club's requests" "$([[ -n "$RID3" ]] && echo yes)" yes
+check "moderator does not see other clubs' requests" "$(call "$MOD" GET /join-requests | jq '[.[]|select(.club!="UC3M")]|length')" 0
+M3=$(call "$MOD" POST "/join-requests/$RID3/approve" -d '{}')
+check "moderator approves own club's request" "$(echo "$M3" | jq -r '.status + "/" + .member.role')" approved/member
+M3ID=$(echo "$M3" | jq -r .member.id)
+check "moderator cannot add members" "$(callc "$MOD" POST /members -d '{"name":"X","email":"m9@example.com","club":"UC3M"}')" 403
+check "moderator cannot edit members" "$(callc "$MOD" PUT "/members/$M3ID" -d "{\"name\":\"X\",\"email\":\"$J3\",\"club\":\"UC3M\",\"role\":\"club-admin\"}")" 403
+check "moderator cannot remove members" "$(callc "$MOD" DELETE "/members/$M3ID")" 403
+check "moderator cannot give access" "$(callc "$MOD" POST "/members/$M3ID/access")" 403
+check "moderator cannot import CSV" "$(callc "$MOD" POST /members/import -d '{"csv":"nombre,email,club\nA,a@x.es,UC3M"}')" 403
+check "moderator sees only own club's activity" "$(call "$MOD" GET /audit | jq '[.[]|select(.club!="UC3M")]|length')" 0
+check "moderator sees other clubs' emails hidden" "$(call "$MOD" GET /members | jq -r '[.[]|select(.club=="UPM")][0].email')" ""
+check "club-admin can make someone moderator" "$(call "$CLUB" PUT "/members/$M3ID" -d "{\"name\":\"Para Moderar\",\"email\":\"$J3\",\"club\":\"UC3M\",\"role\":\"moderator\"}" | jq -r .role)" moderator
+callc "$CLUB" DELETE "/members/$M3ID" >/dev/null
 
 echo "-- CSV import"
 CSV=$'Nombre;Email;Club;Cargo;Rol\n"Ruiz, Ana";csv1.'"$(date +%s)"$'@example.com;UPM;Eventos;Miembro\nSin Email;;UPM;;Miembro\n'
