@@ -183,3 +183,8 @@ Then ask me before deleting the practice- deployment (P=practice ./teardown.sh i
 ## Practice log
 
 See the bottom of this file for the timed runs.
+
+## Dress rehearsal (3 Dec, 20:32)
+
+Fresh clone of the repo → unit tests 10/10 → `deploy.sh` with a new prefix → live in 2 min 12 s →
+`test.sh` 60/60 → `teardown.sh` → nothing left. Whole cycle under 5 minutes.
