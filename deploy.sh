@@ -4,6 +4,7 @@
 #   ./deploy.sh          create everything (about 2 minutes)
 #   ./deploy.sh code     upload changed lambda/index.mjs (and CLUBS, DEMO_MODE) again
 #   ./deploy.sh web      upload changed web/ folder again
+#   ./deploy.sh upgrade  bring an existing deployment up to this code (keeps link, logins, data)
 #
 # Settings (put them before the command, e.g.  P=sea ./deploy.sh):
 #   P=practice                       name prefix for every resource
@@ -47,6 +48,45 @@ fi
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 echo "  OK: $ARN"
 
+# ---------- shared pieces (used by a full deploy and by "upgrade") ----------
+AUTH_ROUTES=("GET /me" "GET /members" "POST /members" "PUT /members/{id}" "DELETE /members/{id}"
+  "POST /members/{id}/access" "DELETE /members/{id}/access" "POST /members/import"
+  "GET /join-requests" "POST /join-requests/{id}/approve" "POST /join-requests/{id}/reject" "GET /audit")
+PUBLIC_ROUTES=("POST /join-requests" "GET /public/clubs")   # no login: ask to join, clubs for that form
+
+write_policy() { # $1 = ARN of the members table, $2 = user pool id
+  local base="${1%/*}"
+  aws iam put-role-policy --role-name "$ROLE" --policy-name "$P-members-access" --policy-document "{
+  \"Version\":\"2012-10-17\",\"Statement\":[
+   {\"Effect\":\"Allow\",\"Action\":[\"logs:CreateLogGroup\",\"logs:CreateLogStream\",\"logs:PutLogEvents\"],
+    \"Resource\":\"arn:aws:logs:$AWS_REGION:$ACCOUNT:log-group:/aws/lambda/$FN:*\"},
+   {\"Effect\":\"Allow\",\"Action\":[\"dynamodb:Scan\",\"dynamodb:GetItem\",\"dynamodb:PutItem\",\"dynamodb:DeleteItem\"],
+    \"Resource\":[\"$1\",\"$base/$REQ_TABLE\",\"$base/$AUDIT_TABLE\"]},
+   {\"Effect\":\"Allow\",\"Action\":[\"cognito-idp:AdminCreateUser\",\"cognito-idp:AdminAddUserToGroup\",\"cognito-idp:AdminRemoveUserFromGroup\",\"cognito-idp:AdminUpdateUserAttributes\",\"cognito-idp:AdminDeleteUser\"],
+    \"Resource\":\"arn:aws:cognito-idp:$AWS_REGION:$ACCOUNT:userpool/$2\"}]}"
+}
+
+create_routes() { # $1 api id, $2 authorizer id, $3 integration id. Skips routes that already exist.
+  local have r
+  have=$(aws apigatewayv2 get-routes --api-id "$1" --query 'Items[].RouteKey' --output text | tr '\t' '\n')
+  for r in "${AUTH_ROUTES[@]}"; do
+    grep -qxF "$r" <<<"$have" || aws apigatewayv2 create-route --api-id "$1" --route-key "$r" \
+      --authorization-type JWT --authorizer-id "$2" --target "integrations/$3" >/dev/null
+  done
+  for r in "${PUBLIC_ROUTES[@]}"; do
+    grep -qxF "$r" <<<"$have" || aws apigatewayv2 create-route --api-id "$1" --route-key "$r" --target "integrations/$3" >/dev/null
+  done
+  return 0
+}
+
+update_code() {
+  (cd lambda && rm -f ../lambda.zip && zip -q -r ../lambda.zip .)
+  aws lambda update-function-code --function-name "$FN" --zip-file fileb://lambda.zip >/dev/null
+  aws lambda wait function-updated-v2 --function-name "$FN"
+  aws lambda update-function-configuration --function-name "$FN" --environment "$(lambda_env "$POOL_ID")" >/dev/null
+  aws lambda wait function-updated-v2 --function-name "$FN"
+}
+
 # ---------- update-only modes ----------
 publish_web() {
   # shellcheck disable=SC1090
@@ -74,15 +114,38 @@ fi
 if [[ "$MODE" == code ]]; then
   [[ -f "$STATE" ]] || die "nothing deployed yet: run ./deploy.sh first"
   step "Uploading lambda/ again"
-  (cd lambda && rm -f ../lambda.zip && zip -q -r ../lambda.zip .)
-  aws lambda update-function-code --function-name "$FN" --zip-file fileb://lambda.zip >/dev/null
-  aws lambda wait function-updated-v2 --function-name "$FN"
-  source "$STATE"
-  aws lambda update-function-configuration --function-name "$FN" --environment "$(lambda_env "$POOL_ID")" >/dev/null
-  aws lambda wait function-updated-v2 --function-name "$FN"
+  source "$STATE"; update_code
   echo "  done"; exit 0
 fi
-[[ "$MODE" == all ]] || die "unknown option '$MODE' (use: nothing, code or web)"
+if [[ "$MODE" == upgrade ]]; then
+  # Brings an existing deployment up to this version of the code, keeping its links, logins and data.
+  [[ -f "$STATE" ]] || die "nothing deployed yet: run ./deploy.sh first"
+  source "$STATE"
+  step "Adding any missing tables"
+  for t in "$REQ_TABLE" "$AUDIT_TABLE"; do
+    aws dynamodb describe-table --table-name "$t" >/dev/null 2>&1 && { echo "  $t already there"; continue; }
+    aws dynamodb create-table --table-name "$t" --attribute-definitions AttributeName=id,AttributeType=S \
+      --key-schema AttributeName=id,KeyType=HASH --billing-mode PAY_PER_REQUEST --tags Key=Project,Value="$P" >/dev/null
+    aws dynamodb wait table-exists --table-name "$t"; echo "  created $t"
+  done
+  step "Updating the Lambda's permissions"
+  write_policy "$(aws dynamodb describe-table --table-name "$TABLE" --query Table.TableArn --output text)" "$POOL_ID"
+  sleep 8
+  step "Uploading lambda/ and settings"
+  update_code
+  step "Updating API routes, CORS and rate limit"
+  AUTH_ID=$(aws apigatewayv2 get-authorizers --api-id "$API_ID" --query 'Items[0].AuthorizerId' --output text)
+  INT_ID=$(aws apigatewayv2 get-integrations --api-id "$API_ID" --query 'Items[0].IntegrationId' --output text)
+  create_routes "$API_ID" "$AUTH_ID" "$INT_ID"
+  aws apigatewayv2 update-api --api-id "$API_ID" \
+    --cors-configuration 'AllowOrigins=*,AllowHeaders=authorization,content-type,AllowMethods=GET,POST,PUT,DELETE,OPTIONS,MaxAge=300' >/dev/null
+  aws apigatewayv2 update-stage --api-id "$API_ID" --stage-name '$default' \
+    --default-route-settings ThrottlingBurstLimit=20,ThrottlingRateLimit=10 >/dev/null
+  step "Uploading web/"
+  publish_web
+  echo "  upgrade done"; exit 0
+fi
+[[ "$MODE" == all ]] || die "unknown option '$MODE' (use: nothing, code, web or upgrade)"
 
 # ---------- 2. Safety checks before creating anything ----------
 step "Checking nothing named $P-... exists yet"
@@ -111,7 +174,6 @@ done
 save TABLE "$TABLE"
 for t in "$TABLE" "$REQ_TABLE" "$AUDIT_TABLE"; do aws dynamodb wait table-exists --table-name "$t"; done
 TABLE_ARN=$(aws dynamodb describe-table --table-name "$TABLE" --query Table.TableArn --output text)
-TABLE_ARNS="\"$TABLE_ARN\",\"${TABLE_ARN%/*}/$REQ_TABLE\",\"${TABLE_ARN%/*}/$AUDIT_TABLE\""
 
 # ---------- 4. Login ----------
 step "Cognito user pool $POOL, groups sea-admin, club-admin, member"
@@ -175,14 +237,7 @@ step "IAM role $ROLE (only its logs, table $TABLE and managing logins in pool $P
 aws iam create-role --role-name "$ROLE" --tags Key=Project,Value="$P" \
   --assume-role-policy-document "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"lambda.amazonaws.com\"},\"Action\":\"sts:AssumeRole\"}]}" >/dev/null
 save ROLE "$ROLE"
-aws iam put-role-policy --role-name "$ROLE" --policy-name "$P-members-access" --policy-document "{
-  \"Version\":\"2012-10-17\",\"Statement\":[
-   {\"Effect\":\"Allow\",\"Action\":[\"logs:CreateLogGroup\",\"logs:CreateLogStream\",\"logs:PutLogEvents\"],
-    \"Resource\":\"arn:aws:logs:$AWS_REGION:$ACCOUNT:log-group:/aws/lambda/$FN:*\"},
-   {\"Effect\":\"Allow\",\"Action\":[\"dynamodb:Scan\",\"dynamodb:GetItem\",\"dynamodb:PutItem\",\"dynamodb:DeleteItem\"],
-    \"Resource\":[$TABLE_ARNS]},
-   {\"Effect\":\"Allow\",\"Action\":[\"cognito-idp:AdminCreateUser\",\"cognito-idp:AdminAddUserToGroup\",\"cognito-idp:AdminRemoveUserFromGroup\",\"cognito-idp:AdminUpdateUserAttributes\",\"cognito-idp:AdminDeleteUser\"],
-    \"Resource\":\"arn:aws:cognito-idp:$AWS_REGION:$ACCOUNT:userpool/$POOL_ID\"}]}"
+write_policy "$TABLE_ARN" "$POOL_ID"
 ROLE_ARN=$(aws iam get-role --role-name "$ROLE" --query Role.Arn --output text)
 
 # ---------- 6. The rules (Lambda) ----------
@@ -213,16 +268,7 @@ AUTH_ID=$(aws apigatewayv2 create-authorizer --api-id "$API_ID" --name cognito -
   --query AuthorizerId --output text)
 INT_ID=$(aws apigatewayv2 create-integration --api-id "$API_ID" --integration-type AWS_PROXY \
   --integration-uri "$FN_ARN" --payload-format-version 2.0 --query IntegrationId --output text)
-for r in "GET /me" "GET /members" "POST /members" "PUT /members/{id}" "DELETE /members/{id}" \
-         "POST /members/{id}/access" "DELETE /members/{id}/access" "POST /members/import" \
-         "GET /join-requests" "POST /join-requests/{id}/approve" "POST /join-requests/{id}/reject" "GET /audit"; do
-  aws apigatewayv2 create-route --api-id "$API_ID" --route-key "$r" --authorization-type JWT \
-    --authorizer-id "$AUTH_ID" --target "integrations/$INT_ID" >/dev/null
-done
-# Public routes (no login): ask to join, list of clubs for that form.
-for r in "POST /join-requests" "GET /public/clubs"; do
-  aws apigatewayv2 create-route --api-id "$API_ID" --route-key "$r" --target "integrations/$INT_ID" >/dev/null
-done
+create_routes "$API_ID" "$AUTH_ID" "$INT_ID"
 # Rate limit for the whole API (protects the public form and the free tier).
 aws apigatewayv2 create-stage --api-id "$API_ID" --stage-name '$default' --auto-deploy \
   --default-route-settings ThrottlingBurstLimit=20,ThrottlingRateLimit=10 >/dev/null
