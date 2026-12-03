@@ -16,6 +16,7 @@ call() { local t=$1 m=$2 path=$3; shift 3; curl -s -X "$m" -H "Authorization: Be
 callc() { local t=$1 m=$2 path=$3; shift 3; code -X "$m" -H "Authorization: Bearer $t" -H "Content-Type: application/json" "$@" "$API_URL$path"; }
 long() { [[ ${#1} -gt 100 ]] && echo yes || echo no; }
 
+START=$(date -u +%Y-%m-%dT%H:%M:%S)
 echo "-- signing in"
 SEA=$(token_for sea-admin); CLUB=$(token_for club-admin); MEM=$(token_for member); UPM=$(token_for upm-admin); MOD=$(token_for moderator)
 check "sea-admin can sign in" "$(long "$SEA")" yes
@@ -162,6 +163,20 @@ if [[ -n "${APP_ID:-}" ]]; then
   check "website is online" "$(code "https://main.$APP_ID.amplifyapp.com/")" 200
   check "events data is published" "$(curl -s "https://main.$APP_ID.amplifyapp.com/events.json" | jq length)" 9
   check "website has config" "$(curl -s "https://main.$APP_ID.amplifyapp.com/config.js" | grep -c "$CLIENT_ID")" 1
+fi
+
+# Tidy up: remove the activity-log entries and join requests this test run created (not the demo data).
+if [[ "${KEEP_TEST_DATA:-}" != 1 ]]; then
+  P_="${P:-practice}"
+  for pair in "$P_-audit:at" "$P_-requests:createdAt"; do
+    t=${pair%%:*}; f=${pair##*:}
+    aws dynamodb scan --profile "${AWS_PROFILE:-hackathon}" --region "$REGION" --table-name "$t" \
+      --filter-expression "#f >= :s" --expression-attribute-names "{\"#f\":\"$f\"}" \
+      --expression-attribute-values "{\":s\":{\"S\":\"$START\"}}" --query 'Items[].id.S' --output text 2>/dev/null | tr '\t' '\n' |
+    while read -r id; do [[ -n "$id" ]] && aws dynamodb delete-item --profile "${AWS_PROFILE:-hackathon}" --region "$REGION" \
+      --table-name "$t" --key "{\"id\":{\"S\":\"$id\"}}"; done
+  done
+  echo "(removed this run's test entries from the activity log and requests)"
 fi
 
 echo; echo "$pass passed, $fail failed"
