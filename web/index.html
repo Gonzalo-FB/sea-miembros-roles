@@ -575,7 +575,7 @@ $("loginForm").onsubmit = async (e) => {
       AuthParameters: { USERNAME: $("email").value.trim(), PASSWORD: $("password").value } });
     if (data.ChallengeName === "NEW_PASSWORD_REQUIRED") {
       challenge = { session: data.Session, username: data.ChallengeParameters.USER_ID_FOR_SRP };
-      $("loginForm").classList.add("hidden"); $("newPwForm").classList.remove("hidden");
+      $("loginForm").classList.add("hidden"); $("newPwForm").classList.remove("hidden"); $("joinLink").classList.add("hidden");
       $("loginTitle").textContent = "Elige tu contraseña"; $("loginLead").textContent = "Es tu primer acceso. Crea una contraseña nueva para continuar.";
       $("newPw").focus();
     } else if (data.AuthenticationResult) await finishSignIn(data);
@@ -590,7 +590,7 @@ $("newPwForm").onsubmit = async (e) => {
   try {
     const data = await cognito("RespondToAuthChallenge", { ChallengeName: "NEW_PASSWORD_REQUIRED", ClientId: clientId, Session: challenge.session,
       ChallengeResponses: { USERNAME: challenge.username, NEW_PASSWORD: $("newPw").value } });
-    $("newPwForm").classList.add("hidden"); $("loginForm").classList.remove("hidden");
+    $("newPwForm").classList.add("hidden"); $("loginForm").classList.remove("hidden"); $("joinLink").classList.remove("hidden");
     $("loginTitle").textContent = "Accede al directorio";
     $("loginLead").textContent = "La plataforma que une a los clubs de emprendimiento universitario de Madrid.";
     await finishSignIn(data);
