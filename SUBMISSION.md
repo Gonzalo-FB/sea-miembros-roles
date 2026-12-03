@@ -22,17 +22,21 @@ Amazon Cognito, Amazon API Gateway (HTTP API + JWT authorizer), AWS Lambda (Node
 ## Qué habéis hecho
 
 ```
-Directorio de miembros con roles para la SEA: la base sobre la que se conectan el resto de módulos de la plataforma.
-- Tres roles con permisos comprobados en el servidor: Admin SEA (gestiona los 7 clubs), Admin de club (solo su club) y Miembro (consulta; solo ve los emails de su club).
-- Login con Cognito (grupos = rol, atributo club), alta de acceso desde la ficha del miembro y cambio de contraseña en el primer acceso.
-- Solicitudes de alta públicas que aprueba o rechaza el admin de cada club, registro de actividad, importación y exportación CSV, filtros por club y rol, búsqueda y diseño adaptado a móvil.
+Directorio de miembros con roles para la SEA: la capa base sobre la que se conectan el resto de módulos de la plataforma.
+- Cuatro roles con permisos comprobados en el servidor: Admin SEA (los 7 clubs), Admin de club (solo su club), Moderador (revisa las solicitudes de alta y la actividad de su club) y Miembro (consulta).
+- Login con Cognito (grupos = rol, atributo club): dar y quitar acceso desde la ficha, contraseña nueva en el primer acceso, y los cambios de rol se aplican al login.
+- Perfiles con bio, habilidades y LinkedIn; email y teléfono solo si la persona quiere (los admins lo ven todo).
+- Solicitudes de alta públicas que aprueba el club, registro de actividad, importación y exportación CSV, gráfico de miembros por universidad y búsqueda inteligente en español ("alguien de la Politécnica que sepa de fintech") que rellena los filtros sin saltarse la privacidad.
 - Pensado como capa base: un solo login y un modelo de permisos reutilizable (rules.mjs) para eventos, solicitudes o cuotas; el panel "Próximos eventos" muestra cómo se enchufaría el calendario.
-- 100 % serverless en eu-north-1 dentro de la capa gratuita, desplegado con un script de AWS CLI, con tests unitarios de permisos y ~60 pruebas de extremo a extremo.
+- 100 % serverless en eu-north-1 dentro de la capa gratuita, desplegado con un script de AWS CLI en ~2 minutos, con 19 tests unitarios y 85 pruebas de extremo a extremo.
 ```
 
 ## 1-minute demo (who clicks what)
 
-1. Open the link, log in as **Admin SEA**: "Ve los 7 clubs, puede editar a cualquiera."
-2. Log out, log in as **Admin de club UC3M**: "Solo puede tocar su club; el resto es de solo lectura." Open **Solicitudes**, approve Laura with access, show the temporary password.
-3. Log in as **Miembro**: "Solo consulta, y no ve los emails de otros clubs." Show the phone view if there is time.
-4. Close with: "Es la capa base: el resto de módulos usan el mismo login y los mismos roles."
+1. Login screen: "La SEA une siete clubs; cada persona entra con su rol."
+2. Log in as **Admin SEA**: show the "Miembros por universidad" chart, click UPM to filter. Type in ✦ search:
+   "alguien de la Politécnica que sepa de hardware" and show that it fills the filters.
+3. Click a name to open a profile: "El email solo aparece si la persona lo comparte."
+4. Log in as **Admin de club UC3M**, open **Solicitudes**, click **Aprobar y dar acceso** on Laura, then **Probar ahora**:
+   she logs in and chooses her password.
+5. Close: "Es la capa base: el resto de módulos usan el mismo login y los mismos roles."

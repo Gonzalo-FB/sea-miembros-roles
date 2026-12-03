@@ -17,7 +17,7 @@ Fri 4 Dec 2026, 18:00 to 20:00. Open Claude Code in the `~/hackathon` folder.
 
 | Piece | AWS service |
 |---|---|
-| Sign-in, roles Admin SEA / Admin de club / Miembro | Amazon Cognito (user pool, 3 groups, custom attribute `club`) |
+| Sign-in, roles Admin SEA / Admin de club / Moderador / Miembro | Amazon Cognito (user pool, 4 groups, custom attribute `club`) |
 | Members, join requests, activity log | Amazon DynamoDB (3 on-demand tables) |
 | Permission rules per role and club, creating logins | AWS Lambda (Node.js 22) |
 | Only signed-in requests get through | Amazon API Gateway HTTP API with JWT authorizer |
@@ -188,3 +188,7 @@ See the bottom of this file for the timed runs.
 
 Fresh clone of the repo → unit tests 10/10 → `deploy.sh` with a new prefix → live in 2 min 12 s →
 `test.sh` 60/60 → `teardown.sh` → nothing left. Whole cycle under 5 minutes.
+
+## Second dress rehearsal (3 Dec, 21:15) with Moderador, profiles and smart search
+
+Fresh clone → unit tests 19/19 → `deploy.sh` (new prefix) → `test.sh` 85/85 → `teardown.sh` → nothing left.
