@@ -148,22 +148,21 @@ USERS
 umask 022
 if [[ "$SEED_DEMO" == 1 ]]; then
   echo "  adding made-up demo members"
-  while read -r name club position; do
-    slug=$(echo "$name" | tr 'A-Z_' 'a-z.' | iconv -f utf-8 -t ascii//TRANSLIT | tr -cd 'a-z.')
+  while read -r slug name club position; do
     put_member "${name//_/ }" "$slug@example.com" "$club" "${position//_/ }" member false
   done <<'DEMO'
-Lucía_Martín UC3M Tesorería
-Pablo_Serrano UC3M Eventos
-Marta_Iglesias UPM Vicepresidencia
-Diego_Navarro UPM Comunicación
-Sara_Ortega ICADE Presidencia
-Javier_Molina ICADE Miembro
-Elena_Castro UCJC Presidencia
-Hugo_Romero UCM Partnerships
-Irene_Vidal UCM Miembro
-Álvaro_Gil UE Presidencia
-Carmen_Rubio CUNEF Presidencia
-Nicolás_Prieto CUNEF Eventos
+lucia.martin Lucía_Martín UC3M Tesorería
+pablo.serrano Pablo_Serrano UC3M Eventos
+marta.iglesias Marta_Iglesias UPM Vicepresidencia
+diego.navarro Diego_Navarro UPM Comunicación
+sara.ortega Sara_Ortega ICADE Presidencia
+javier.molina Javier_Molina ICADE Miembro
+elena.castro Elena_Castro UCJC Presidencia
+hugo.romero Hugo_Romero UCM Partnerships
+irene.vidal Irene_Vidal UCM Miembro
+alvaro.gil Álvaro_Gil UE Presidencia
+carmen.rubio Carmen_Rubio CUNEF Presidencia
+nicolas.prieto Nicolás_Prieto CUNEF Eventos
 DEMO
 fi
 
