@@ -5,121 +5,206 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SEA · Directorio de miembros</title>
 <meta name="description" content="Directorio de miembros de SEA, Spanish Entrepreneurship Association.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #f5f6f8; --card: #ffffff; --ink: #0f1b2d; --text: #1c2533; --muted: #5b6676; --line: #e2e6eb;
-    --brand: #13294b; --brand-2: #1f4f99; --brand-ink: #ffffff; --focus: #2a6be0;
-    --danger: #b42318; --ok: #1e7a3c;
-    --sea: #13294b; --sea-bg: #e4eaf5; --club: #7a4b00; --club-bg: #fbeccd; --mem: #3c4757; --mem-bg: #edf0f4;
+    /* Colour system: one deep navy brand, one bright action blue, one warm highlight; neutrals in cool greys. */
+    --navy-900: #071630; --navy-800: #0b1f3a; --navy-700: #13305a; --blue-600: #2459e0; --blue-500: #2f6bff; --blue-50: #eef3ff;
+    --amber-500: #f5a524; --amber-50: #fff6e5;
+    --ink: #0b1526; --text: #1f2a3a; --muted: #5d6879; --line: #e4e8ee; --bg: #f4f6fa; --card: #ffffff;
+    --danger: #c0352b; --ok: #187a43; --focus: #2f6bff;
+    --r-sea: #0b1f3a; --r-sea-bg: #e3e9f4; --r-club: #8a5300; --r-club-bg: #fdefd2;
+    --r-mod: #5b3cc4; --r-mod-bg: #ede8fd; --r-mem: #3c4757; --r-mem-bg: #eef1f5;
+    --shadow: 0 1px 2px rgba(11,21,38,.04), 0 4px 16px rgba(11,21,38,.06);
+    --radius: 14px;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
-  header { background: var(--brand); color: var(--brand-ink); }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font: 15px/1.55 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { color: var(--ink); letter-spacing: -.02em; line-height: 1.15; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 28px; }
+
+  /* Header */
+  header { background: var(--navy-800); color: #fff; position: sticky; top: 0; z-index: 5; }
   header .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 16px; }
   .brand { display: flex; align-items: center; gap: 12px; }
-  .mark { width: 36px; height: 36px; border-radius: 8px; background: #fff; color: var(--brand); display: grid; place-items: center; font-weight: 800; font-size: .85rem; letter-spacing: .04em; }
-  .brand b { display: block; font-size: 1rem; letter-spacing: .01em; }
-  .brand small { display: block; font-size: .78rem; opacity: .75; }
+  .mark { width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(135deg, var(--blue-500), #6d8dff); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: .82rem; letter-spacing: .06em; box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); }
+  .brand b { display: block; font-size: .98rem; font-weight: 700; }
+  .brand small { display: block; font-size: .76rem; opacity: .7; }
   .brand .short { display: none; }
-  @media (max-width: 760px) { .brand .short { display: inline; } }
-  .user { display: flex; align-items: center; gap: 10px; font-size: .88rem; }
-  .user .email { opacity: .85; }
-  header button { background: transparent; color: #fff; border-color: rgba(255,255,255,.35); }
-  main { padding: 28px 0 56px; }
-  h2 { font-size: 1.35rem; margin: 0 0 4px; color: var(--ink); }
-  .sub { color: var(--muted); margin: 0 0 20px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
-  .login { max-width: 420px; margin: 56px auto; padding: 32px; }
-  .login p.lead { color: var(--muted); margin: 4px 0 20px; font-size: .92rem; }
-  label { display: block; font-size: .82rem; font-weight: 600; color: var(--muted); margin: 12px 0 4px; }
-  input, select { font: inherit; width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--text); }
-  input:focus, select:focus, button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-  input:disabled, select:disabled { background: #f3f4f6; color: var(--muted); }
-  button { font: inherit; font-size: .9rem; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--text); cursor: pointer; }
-  button.primary { background: var(--brand-2); color: #fff; border-color: var(--brand-2); font-weight: 600; }
-  button.primary:hover { background: var(--brand); }
+  .user { display: flex; align-items: center; gap: 10px; font-size: .86rem; }
+  .user .email { opacity: .8; }
+  header button { background: rgba(255,255,255,.08); color: #fff; border-color: rgba(255,255,255,.22); }
+  header button:hover { background: rgba(255,255,255,.16); }
+
+  /* Base controls */
+  main { padding: 36px 0 64px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow); }
+  label { display: block; font-size: .8rem; font-weight: 600; color: var(--muted); margin: 14px 0 6px; }
+  input, select { font: inherit; width: 100%; padding: 10px 12px; border: 1px solid #d6dce5; border-radius: 10px; background: #fff; color: var(--text); transition: border-color .15s, box-shadow .15s; }
+  input:focus, select:focus { outline: none; border-color: var(--blue-500); box-shadow: 0 0 0 3px rgba(47,107,255,.18); }
+  button:focus-visible, .chip:focus-visible { outline: 3px solid rgba(47,107,255,.45); outline-offset: 2px; }
+  input:disabled, select:disabled { background: #f3f5f8; color: var(--muted); }
+  button { font: inherit; font-size: .9rem; font-weight: 500; padding: 9px 15px; border-radius: 10px; border: 1px solid #d6dce5; background: #fff; color: var(--text); cursor: pointer; transition: background .15s, border-color .15s, transform .05s; }
+  button:hover { border-color: #b9c3d1; }
+  button:active { transform: translateY(1px); }
+  button.primary { background: var(--blue-500); color: #fff; border-color: var(--blue-500); font-weight: 600; }
+  button.primary:hover { background: var(--blue-600); border-color: var(--blue-600); }
   button.danger-solid { background: var(--danger); border-color: var(--danger); color: #fff; font-weight: 600; }
-  button.link { border: 0; background: none; padding: 4px 6px; color: var(--brand-2); font-weight: 500; }
+  button.link { border: 0; background: none; padding: 5px 7px; color: var(--blue-600); font-weight: 600; font-size: .86rem; border-radius: 8px; }
+  button.link:hover { background: var(--blue-50); }
   button.link.danger { color: var(--danger); }
+  button.link.danger:hover { background: #fdeceb; }
   button:disabled { opacity: .55; cursor: default; }
-  .full { width: 100%; margin-top: 20px; padding: 10px; }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
-  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
-  .stat b { display: block; font-size: 1.7rem; color: var(--ink); line-height: 1.1; }
+  .full { width: 100%; margin-top: 22px; padding: 12px; font-size: .95rem; }
+  .muted { color: var(--muted); }
+  .err { color: var(--danger); min-height: 1.2em; margin: 10px 0 0; font-size: .9rem; }
+  .ok-msg { color: var(--ok); font-size: .92rem; font-weight: 500; }
+  .hidden { display: none !important; }
+  .hp { position: absolute; left: -9999px; }
+
+  /* Login: split screen */
+  #login { display: grid; grid-template-columns: 1.1fr 1fr; min-height: calc(100vh - 64px); margin: -36px calc(50% - 50vw) -64px; }
+  .hero { background: radial-gradient(1200px 600px at -10% -20%, #22477f 0%, transparent 60%), radial-gradient(800px 500px at 110% 120%, #2f6bff55 0%, transparent 60%), var(--navy-900); color: #fff; padding: 72px clamp(28px, 6vw, 88px); display: flex; flex-direction: column; justify-content: center; }
+  .hero .kicker { display: inline-flex; align-items: center; gap: 8px; font-size: .78rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--amber-500); }
+  .hero h1 { color: #fff; font-size: clamp(2rem, 3.6vw, 3.1rem); font-weight: 800; margin: 14px 0 16px; max-width: 14ch; }
+  .hero p { color: #c7d3e6; font-size: 1.05rem; max-width: 46ch; margin: 0; }
+  .unis { display: flex; flex-wrap: wrap; gap: 8px; margin: 28px 0 0; padding: 0; list-style: none; }
+  .unis li { font-size: .8rem; font-weight: 600; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); }
+  .roles-intro { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 32px; max-width: 560px; }
+  .roles-intro div { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: 12px 14px; font-size: .84rem; color: #c7d3e6; }
+  .roles-intro b { display: block; color: #fff; font-size: .9rem; margin-bottom: 2px; }
+  .login-side { display: flex; align-items: center; justify-content: center; padding: 48px 24px; }
+  .login { width: 100%; max-width: 420px; padding: 34px; }
+  .login h2 { font-size: 1.5rem; margin: 0; }
+  .login p.lead { color: var(--muted); margin: 6px 0 4px; font-size: .94rem; }
+  .divider { border-top: 1px solid var(--line); margin: 24px 0 0; padding-top: 18px; font-size: .9rem; }
+  .linkbtn { background: none; border: 0; color: var(--blue-600); padding: 0; font-weight: 600; cursor: pointer; }
+  .linkbtn:hover { text-decoration: underline; }
+
+  /* App */
+  .welcome { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
+  .welcome h2 { font-size: 1.9rem; font-weight: 800; margin: 0; }
+  .welcome p { margin: 6px 0 0; color: var(--muted); max-width: 70ch; }
+  .eyebrow { font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1.25fr; gap: 16px; margin-bottom: 16px; }
+  .grid-chart { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .profile dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 14px 0 0; font-size: .93rem; }
+  .profile dt { color: var(--muted); }
+  .profile dd { margin: 0; font-weight: 600; color: var(--ink); }
+  .events ul { list-style: none; padding: 0; margin: 12px 0 0; }
+  .events li { display: flex; gap: 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .events li:last-child { border-bottom: 0; }
+  .date { min-width: 50px; text-align: center; background: var(--blue-50); color: var(--blue-600); border-radius: 10px; padding: 6px 4px; font-weight: 700; line-height: 1.05; font-size: .74rem; text-transform: uppercase; }
+  .date b { display: block; font-size: 1.25rem; }
+  .fine { font-size: .78rem; color: var(--muted); margin: 10px 0 0; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow); position: relative; overflow: hidden; }
+  .stat::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--blue-500); }
+  .stat:nth-child(2)::before { background: var(--navy-700); } .stat:nth-child(3)::before { background: var(--amber-500); } .stat:nth-child(4)::before { background: var(--r-mod); }
+  .stat b { display: block; font-size: 2rem; font-weight: 800; color: var(--ink); line-height: 1.05; letter-spacing: -.02em; }
   .stat span { color: var(--muted); font-size: .84rem; }
+
+  .bars { display: grid; gap: 10px; margin-top: 14px; }
+  .bar { display: grid; grid-template-columns: 64px 1fr 34px; gap: 12px; align-items: center; background: none; border: 0; padding: 0; text-align: left; font-size: .88rem; border-radius: 8px; }
+  .bar:hover .fill { filter: brightness(1.1); }
+  .bar .lab { font-weight: 700; color: var(--ink); }
+  .bar .track, .bar .fill { display: block; }
+  .bar .track { height: 12px; background: #edf1f7; border-radius: 999px; overflow: hidden; }
+  .bar .fill { height: 100%; background: linear-gradient(90deg, var(--blue-500), #6d8dff); border-radius: 999px; transition: width .4s ease; }
+  .bar .n { font-variant-numeric: tabular-nums; color: var(--muted); text-align: right; font-weight: 600; }
+  .bar[aria-pressed="true"] .fill { background: linear-gradient(90deg, var(--amber-500), #ffc766); }
+  .split { display: grid; gap: 10px; margin-top: 14px; }
+  .split .row2 { display: flex; justify-content: space-between; font-size: .9rem; }
+
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 8px 0 18px; }
+  .tab { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 12px 14px; color: var(--muted); font-weight: 600; }
+  .tab:hover { color: var(--ink); background: none; }
+  .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--blue-500); }
+  .tab .count { background: var(--amber-500); color: var(--navy-900); border-radius: 999px; font-size: .72rem; font-weight: 800; padding: 1px 7px; margin-left: 6px; }
+
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-  .chip { border-radius: 999px; padding: 5px 12px; font-size: .84rem; background: #fff; border: 1px solid var(--line); }
-  .chip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
-  .chip .n { opacity: .7; margin-left: 4px; }
-  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; }
-  .toolbar input { max-width: 300px; }
+  .chip { border-radius: 999px; padding: 6px 13px; font-size: .84rem; font-weight: 600; background: #fff; border: 1px solid #d6dce5; }
+  .chip[aria-pressed="true"] { background: var(--navy-800); border-color: var(--navy-800); color: #fff; }
+  .chip .n { opacity: .6; margin-left: 5px; font-weight: 500; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; }
+  .toolbar input { max-width: 320px; }
   .toolbar select { width: auto; }
   .toolbar .grow { flex: 1; }
-  .note { font-size: .88rem; color: var(--muted); background: var(--bg); border-radius: 8px; padding: 8px 12px; margin: 0 0 14px; }
+
   .table-wrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; }
-  th { text-align: left; font-size: .74rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
-  th, td { padding: 11px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-  tbody tr:hover { background: #fafbfc; }
+  th { text-align: left; font-size: .72rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; background: #f8fafc; }
+  th, td { padding: 12px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  thead th:first-child { border-top-left-radius: 10px; } thead th:last-child { border-top-right-radius: 10px; }
+  tbody tr { transition: background .12s; }
+  tbody tr:hover { background: #f8faff; }
   tr:last-child td { border-bottom: 0; }
   td.name { white-space: nowrap; }
+  .avatar { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--blue-50); color: var(--blue-600); font-size: .72rem; font-weight: 800; margin-right: 10px; vertical-align: middle; }
   td.name b { color: var(--ink); font-weight: 600; }
-  td.muted, .muted { color: var(--muted); }
-  td.actions { white-space: nowrap; }
-  td.actions button + button { margin-left: 2px; }
-  .badge { display: inline-block; font-size: .74rem; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
-  .r-sea-admin { background: var(--sea-bg); color: var(--sea); }
-  .r-club-admin { background: var(--club-bg); color: var(--club); }
-  .r-member { background: var(--mem-bg); color: var(--mem); }
-  .you { background: #e3f3e8; color: var(--ok); margin-left: 6px; }
-  .club-tag { font-weight: 600; font-size: .84rem; color: var(--ink); }
-  .access { font-size: .84rem; }
+  td.actions { white-space: nowrap; text-align: right; }
+  .badge { display: inline-block; font-size: .73rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+  .r-sea-admin { background: var(--r-sea-bg); color: var(--r-sea); }
+  .r-club-admin { background: var(--r-club-bg); color: var(--r-club); }
+  .r-moderator { background: var(--r-mod-bg); color: var(--r-mod); }
+  .r-member { background: var(--r-mem-bg); color: var(--r-mem); }
+  header .badge { box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); }
+  .you { background: #e4f5ea; color: var(--ok); margin-left: 6px; }
+  .club-tag { font-weight: 700; font-size: .82rem; color: var(--ink); background: #f1f4f9; padding: 3px 8px; border-radius: 6px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-left: 8px; vertical-align: middle; box-shadow: 0 0 0 3px #e4f5ea; }
+  .access { font-size: .84rem; font-weight: 600; }
   .access.on { color: var(--ok); }
-  .empty { text-align: center; color: var(--muted); padding: 32px; }
-  .err { color: var(--danger); min-height: 1.2em; margin: 10px 0 0; font-size: .9rem; }
-  .hidden { display: none !important; }
-  dialog { border: 1px solid var(--line); border-radius: 14px; padding: 26px; width: min(460px, 94vw); color: var(--text); }
-  dialog::backdrop { background: rgba(15, 27, 45, .45); }
-  dialog h3 { margin: 0 0 4px; color: var(--ink); }
-  .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 22px; }
-  .secret { font: 600 1.05rem ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--bg); border: 1px dashed var(--line); padding: 10px; border-radius: 8px; text-align: center; letter-spacing: .04em; }
-  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 10px; font-size: .9rem; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
-  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
-  .tab { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 10px 14px; color: var(--muted); font-weight: 600; }
-  .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--brand-2); }
-  .tab .count { background: var(--danger); color: #fff; border-radius: 999px; font-size: .72rem; padding: 1px 7px; margin-left: 6px; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
-  .profile dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 10px 0 0; font-size: .92rem; }
-  .profile dt { color: var(--muted); }
-  .profile dd { margin: 0; font-weight: 500; }
-  .events ul { list-style: none; padding: 0; margin: 10px 0 0; }
-  .events li { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
-  .events li:last-child { border-bottom: 0; }
-  .date { min-width: 46px; text-align: center; background: var(--sea-bg); color: var(--sea); border-radius: 8px; padding: 4px; font-weight: 700; line-height: 1.1; font-size: .8rem; }
-  .date b { display: block; font-size: 1.15rem; }
-  .eyebrow { font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-  .req { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .access.on::before { content: "● "; }
+  .empty { text-align: center; color: var(--muted); padding: 36px; }
+
+  .req { display: flex; gap: 16px; align-items: center; justify-content: space-between; padding: 16px 0; border-bottom: 1px solid var(--line); }
   .req:last-child { border-bottom: 0; }
   .req p { margin: 4px 0 0; color: var(--muted); font-size: .9rem; }
-  .req .btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .req .btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
   .log td { font-size: .88rem; }
-  .linkbtn { background: none; border: 0; color: var(--brand-2); padding: 0; font-weight: 600; text-decoration: underline; cursor: pointer; }
-  .ok-msg { color: var(--ok); font-size: .92rem; }
-  .hp { position: absolute; left: -9999px; }
-  footer { color: var(--muted); font-size: .8rem; text-align: center; padding: 0 0 28px; }
+
+  dialog { border: 0; border-radius: 18px; padding: 28px; width: min(470px, 94vw); color: var(--text); box-shadow: 0 24px 60px rgba(7,22,48,.28); }
+  dialog::backdrop { background: rgba(7, 22, 48, .5); backdrop-filter: blur(2px); }
+  dialog h3 { margin: 0 0 6px; font-size: 1.25rem; }
+  .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 24px; flex-wrap: wrap; }
+  .secret { display: flex; align-items: center; justify-content: space-between; gap: 10px; font: 700 1.1rem ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--blue-50); border: 1px dashed #b8c8f5; padding: 12px 14px; border-radius: 12px; letter-spacing: .05em; color: var(--navy-800); margin-top: 12px; }
+  .secret button { font-family: Inter, system-ui, sans-serif; font-size: .8rem; padding: 6px 10px; }
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--navy-800); color: #fff; padding: 11px 18px; border-radius: 12px; font-size: .9rem; font-weight: 500; box-shadow: 0 10px 30px rgba(7,22,48,.3); z-index: 20; }
+  footer { color: var(--muted); font-size: .8rem; text-align: center; padding: 0 0 30px; }
+  body.signed-out footer { display: none; }
+
+  @media (max-width: 1180px) { .hide-md { display: none; } }
+  @media (max-width: 980px) {
+    #login { grid-template-columns: 1fr; min-height: auto; }
+    .hero { padding: 44px 24px 36px; }
+    .roles-intro { display: none; }
+    .grid2, .grid-chart { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: 1fr 1fr; }
+  }
   @media (max-width: 760px) {
-    .hide-sm { display: none; } .user .email { display: none; } .grid2 { grid-template-columns: 1fr; }
     .wrap { padding: 0 14px; }
-    .brand b { font-size: .92rem; } .brand .long { display: none; }
-    .stats { grid-template-columns: 1fr 1fr; gap: 8px; } .stat { padding: 12px; } .stat b { font-size: 1.35rem; }
+    .hide-sm { display: none; } .user .email { display: none; }
+    .brand b { font-size: .95rem; } .brand .long { display: none; } .brand .short { display: inline; }
+    .welcome h2 { font-size: 1.5rem; }
+    .stats { gap: 8px; } .stat { padding: 14px; } .stat b { font-size: 1.5rem; }
     .toolbar input, .toolbar select, .toolbar button { max-width: none; width: 100%; } .toolbar .grow { display: none; }
     header button { padding: 6px 10px; }
-    th, td { padding: 10px 6px; } td.name { white-space: normal; } .card { padding: 14px; }
+    th, td { padding: 10px 6px; } td.name { white-space: normal; } .card { padding: 16px; }
+    .avatar { display: none; }
+    .req { flex-direction: column; align-items: stretch; } .req .btns { justify-content: flex-start; }
+    .login { padding: 24px; }
+    .hero h1 { font-size: 1.7rem; margin-bottom: 8px; }
+    .hero { padding: 28px 18px 24px; } .hero p { font-size: .95rem; } .unis { display: none; }
+    .login-side { padding: 20px 14px 32px; }
+    .welcome { margin-top: 4px; }
   }
 </style>
 </head>
-<body>
+<body class="signed-out">
 <header><div class="wrap">
   <div class="brand">
     <div class="mark" aria-hidden="true">SEA</div>
@@ -132,7 +217,21 @@
 </div></header>
 
 <main class="wrap">
-  <section id="login" class="card login">
+  <section id="login">
+   <div class="hero">
+    <span class="kicker">Spanish Entrepreneurship Association</span>
+    <h1>Todos los clubs de emprendimiento de Madrid, en un solo sitio.</h1>
+    <p>El directorio de miembros de la SEA: quién está en cada club, qué rol tiene y quién puede gestionar qué.</p>
+    <ul class="unis"><li>UC3M</li><li>UPM</li><li>ICADE</li><li>UCJC</li><li>UCM</li><li>Universidad Europea</li><li>CUNEF</li></ul>
+    <div class="roles-intro">
+      <div><b>Admin SEA</b>Gestiona los siete clubs.</div>
+      <div><b>Admin de club</b>Gestiona los miembros de su club.</div>
+      <div><b>Moderador</b>Revisa las solicitudes de alta de su club.</div>
+      <div><b>Miembro</b>Consulta el directorio.</div>
+    </div>
+   </div>
+   <div class="login-side">
+    <div class="card login">
     <h2 id="loginTitle">Accede al directorio</h2>
     <p class="lead" id="loginLead">La plataforma que une a los clubs de emprendimiento universitario de Madrid.</p>
     <form id="loginForm">
@@ -151,7 +250,7 @@
       <button class="primary full" id="newPwBtn">Guardar y entrar</button>
     </form>
     <p id="loginErr" class="err" role="alert"></p>
-    <p class="muted" style="font-size:.88rem;margin:18px 0 0" id="joinLink">¿Aún no eres miembro? <button class="linkbtn" id="openJoin" type="button">Solicita unirte a tu club</button></p>
+    <p class="divider muted" id="joinLink">¿Aún no eres miembro? <button class="linkbtn" id="openJoin" type="button">Solicita unirte a tu club</button></p>
     <form id="joinForm" class="hidden">
       <h3 style="margin:18px 0 0">Solicitud de alta</h3>
       <p class="muted" style="font-size:.88rem;margin:4px 0 0">El admin de tu club la revisará.</p>
@@ -163,15 +262,21 @@
       <button class="primary full" id="joinBtn">Enviar solicitud</button>
     </form>
     <p id="joinMsg" class="ok-msg" role="status"></p>
+    </div>
+   </div>
   </section>
 
   <section id="app" class="hidden">
-    <h2 id="hello">Miembros</h2>
-    <p class="sub" id="viewNote"></p>
+    <div class="welcome"><div><div class="eyebrow" id="helloKicker">Directorio SEA</div><h2 id="hello">Hola</h2><p id="viewNote"></p></div></div>
+    <div class="grid-chart hidden" id="seaPanel">
+      <div class="card"><div class="eyebrow">Miembros por universidad</div><div class="bars" id="uniBars"></div>
+        <p class="fine">Toca una barra para filtrar el directorio.</p></div>
+      <div class="card"><div class="eyebrow">Roles en la plataforma</div><div class="split" id="roleSplit"></div></div>
+    </div>
     <div class="grid2">
       <div class="card profile"><div class="eyebrow">Mi perfil</div><dl id="profile"></dl></div>
       <div class="card events"><div class="eyebrow">Próximos eventos de tu club</div><ul id="events"></ul>
-        <p class="muted" style="font-size:.78rem;margin:8px 0 0">Datos de ejemplo. Aquí se conectará el módulo «Calendario compartido» usando el mismo login y el mismo club.</p></div>
+        <p class="fine">Datos de ejemplo. Aquí se conectará el módulo «Calendario compartido» usando el mismo login y el mismo club.</p></div>
     </div>
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" data-tab="members" aria-selected="true">Directorio</button>
@@ -198,8 +303,8 @@
       <div class="table-wrap">
         <table>
           <thead><tr>
-            <th>Nombre</th><th>Club</th><th class="hide-sm">Cargo</th><th>Rol</th>
-            <th class="hide-sm">Email</th><th class="hide-sm">Acceso</th><th></th>
+            <th>Nombre</th><th>Club</th><th class="hide-sm hide-md">Cargo</th><th>Rol</th>
+            <th class="hide-sm">Email</th><th></th>
           </tr></thead>
           <tbody id="rows"></tbody>
         </table>
@@ -239,8 +344,8 @@
 <dialog id="accessDlg">
   <h3>Acceso creado</h3>
   <p id="accessText" class="muted"></p>
-  <div id="accessSecret" class="secret hidden"></div>
-  <div class="row"><button type="button" class="primary" id="accessOk">Hecho</button></div>
+  <div id="accessSecret" class="secret hidden"><span id="accessPw"></span><button type="button" id="copyPw">Copiar</button></div>
+  <div class="row"><button type="button" id="tryNow" class="hidden">Probar ahora como esta persona</button><button type="button" class="primary" id="accessOk">Hecho</button></div>
 </dialog>
 
 <script src="config.js"></script>
@@ -248,7 +353,8 @@
 const { region, clientId, apiUrl } = window.APP_CONFIG;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const ROLE_LABEL = { "sea-admin": "Admin SEA", "club-admin": "Admin de club", "member": "Miembro" };
+const ROLE_LABEL = { "sea-admin": "Admin SEA", "club-admin": "Admin de club", "moderator": "Moderador", "member": "Miembro" };
+const initials = (n) => String(n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
 let token = sessionStorage.getItem("idToken");
 let me = null, members = [], clubFilter = "", editingId = null, challenge = null, confirmAction = null;
 
@@ -316,11 +422,21 @@ function render() {
   const withAccess = members.filter(m => m.hasAccess).length;
   const stats = [
     [members.length, "Miembros en total"],
-    [clubs.size, "Clubs con miembros"],
-    [members.filter(m => m.role !== "member").length, "Administradores"],
+    [clubs.size, "Universidades con miembros"],
+    [members.filter(m => m.role === "sea-admin" || m.role === "club-admin").length, "Administradores"],
   ];
-  if (me.role === "member") stats.push([members.filter(m => m.club === me.club).length, "Miembros de tu club (" + me.club + ")"]);
+  if (me.role === "member" || me.role === "moderator") stats.push([members.filter(m => m.club === me.club).length, "Miembros de tu club (" + me.club + ")"]);
   else stats.push([withAccess, "Con acceso a la plataforma"]);
+  if (me.role === "sea-admin") {
+    const counts = me.clubs.map(c => [c, members.filter(m => m.club === c).length]);
+    const max = Math.max(1, ...counts.map(([, n]) => n));
+    $("uniBars").innerHTML = counts.sort((a, b) => b[1] - a[1]).map(([c, n]) =>
+      `<button class="bar" data-club="${esc(c)}" aria-pressed="${clubFilter === c}" aria-label="${esc(c)}: ${n} miembros">
+        <span class="lab">${esc(c)}</span><span class="track"><span class="fill" style="width:${Math.round(n / max * 100)}%"></span></span><span class="n">${n}</span></button>`).join("");
+    $("roleSplit").innerHTML = me.roles.slice().reverse().map(r =>
+      `<div class="row2"><span class="badge r-${r}">${ROLE_LABEL[r]}</span><b>${members.filter(m => m.role === r).length}</b></div>`).join("") +
+      `<div class="row2 muted" style="border-top:1px solid var(--line);padding-top:10px"><span>Con acceso a la plataforma</span><b>${withAccess} de ${members.length}</b></div>`;
+  }
   $("stats").innerHTML = stats.map(([n, l]) => `<div class="stat"><b>${n}</b><span>${esc(l)}</span></div>`).join("");
 
   $("clubChips").innerHTML = [["", "Todos", members.length], ...me.clubs.map(c => [c, c, members.filter(m => m.club === c).length])]
@@ -336,14 +452,13 @@ function render() {
       manage ? `<button class="link danger" data-act="del" data-id="${esc(m.id)}">Eliminar</button>` : "",
     ].join("") : "";
     return `<tr>
-      <td class="name"><b>${esc(m.name)}</b>${isMe(m) ? '<span class="badge you">Tú</span>' : ""}</td>
+      <td class="name"><span class="avatar" aria-hidden="true">${esc(initials(m.name))}</span><b>${esc(m.name)}</b>${isMe(m) ? '<span class="badge you">Tú</span>' : ""}${m.hasAccess ? '<span class="dot" title="Tiene acceso a la plataforma" aria-label="con acceso"></span>' : ""}</td>
       <td><span class="club-tag">${esc(m.club)}</span></td>
-      <td class="hide-sm muted">${esc(m.position) || "—"}</td>
+      <td class="hide-sm hide-md muted">${esc(m.position) || "—"}</td>
       <td><span class="badge r-${esc(m.role)}">${esc(ROLE_LABEL[m.role] || m.role)}</span></td>
       <td class="hide-sm">${m.email ? esc(m.email) : '<span class="muted">Solo visible para su club</span>'}</td>
-      <td class="hide-sm access ${m.hasAccess ? "on" : "muted"}">${m.hasAccess ? "Sí" : "No"}</td>
       <td class="actions">${actions}</td></tr>`;
-  }).join("") || `<tr><td class="empty" colspan="7">${members.length ? "Ningún miembro coincide con los filtros." : "Todavía no hay miembros."}</td></tr>`;
+  }).join("") || `<tr><td class="empty" colspan="6">${members.length ? "Ningún miembro coincide con los filtros." : "Todavía no hay miembros."}</td></tr>`;
 }
 
 async function load() {
@@ -356,21 +471,26 @@ async function start() {
   if (!token) return;
   try { me = await api("GET", "/me"); } catch (e) { $("loginErr").textContent = e.message; return; }
   $("login").classList.add("hidden"); $("app").classList.remove("hidden"); $("userBox").classList.remove("hidden");
+  document.body.classList.remove("signed-out");
   $("who").textContent = me.email;
   $("roleBadge").textContent = ROLE_LABEL[me.role] + (me.role !== "sea-admin" && me.club ? " · " + me.club : "");
   $("roleBadge").className = "badge r-" + me.role;
-  const admin = me.role !== "member";
+  const admin = me.role === "sea-admin" || me.role === "club-admin";
+  const reviewer = admin || me.role === "moderator";
   $("addBtn").classList.toggle("hidden", !admin);
   $("importBtn").classList.toggle("hidden", !admin);
-  document.querySelectorAll(".admin-only").forEach(el => el.classList.toggle("hidden", !admin));
+  document.querySelectorAll(".admin-only").forEach(el => el.classList.toggle("hidden", !reviewer));
+  $("seaPanel").classList.toggle("hidden", me.role !== "sea-admin");
   showTab("members");
   renderProfile(); loadEvents();
-  if (admin) loadRequests();
-  $("hello").textContent = "Miembros de la SEA";
+  if (reviewer) loadRequests();
+  $("hello").textContent = "Hola, " + ((me.name || me.email).split(" ")[0]);
+  $("helloKicker").textContent = ROLE_LABEL[me.role] + (me.role === "sea-admin" ? " · todos los clubs" : " · " + me.club);
   $("viewNote").textContent = {
-    "sea-admin": "Eres admin SEA: puedes gestionar los miembros de todos los clubs y dar o quitar acceso a la plataforma.",
-    "club-admin": `Eres admin del club ${me.club}: puedes gestionar los miembros de tu club. El resto del directorio es de solo lectura.`,
-    "member": `Eres miembro del club ${me.club}: puedes consultar el directorio. Para cambios, habla con el admin de tu club.`,
+    "sea-admin": "Gestionas los miembros de los siete clubs: añadir, editar, cambiar roles y dar o quitar acceso a la plataforma.",
+    "club-admin": `Gestionas los miembros de ${me.club}: añadir, editar, cambiar roles (incluido moderador) y dar acceso. El resto del directorio es de solo lectura.`,
+    "moderator": `Revisas las solicitudes de alta de ${me.club} y ves su actividad. Para cambiar fichas o roles, habla con el admin de tu club.`,
+    "member": `Consultas el directorio de la SEA. Para cambios en tu ficha, habla con el admin de ${me.club}.`,
   }[me.role];
   $("roleFilter").innerHTML = `<option value="">Todos los roles</option>` + me.roles.slice().reverse().map(r => `<option value="${r}">${ROLE_LABEL[r]}</option>`).join("");
   load();
@@ -379,7 +499,26 @@ async function start() {
 function logout() {
   sessionStorage.removeItem("idToken"); token = null; me = null; members = []; clubFilter = "";
   $("app").classList.add("hidden"); $("userBox").classList.add("hidden"); $("login").classList.remove("hidden");
+  document.body.classList.add("signed-out");
 }
+
+// ---------- Smoother demo flow: show the temporary password, copy it, or try it straight away ----------
+let lastAccess = null;
+function showAccess(name, email, password) {
+  lastAccess = password ? { email, password } : null;
+  $("accessText").textContent = password
+    ? `Modo demo: no se envían emails. Dale a ${name} esta contraseña temporal; al entrar con ${email} elegirá una nueva.`
+    : `Hemos enviado a ${email} un email con su contraseña temporal. Al entrar elegirá una nueva.`;
+  $("accessPw").textContent = password || "";
+  $("accessSecret").classList.toggle("hidden", !password);
+  $("tryNow").classList.toggle("hidden", !password);
+  $("accessDlg").showModal();
+}
+$("copyPw").onclick = async () => { try { await navigator.clipboard.writeText($("accessPw").textContent); toast("Contraseña copiada"); } catch { toast("No se pudo copiar"); } };
+$("tryNow").onclick = () => {
+  const a = lastAccess; $("accessPw").textContent = ""; $("accessDlg").close(); logout();
+  if (a) { $("email").value = a.email; $("password").value = a.password; $("loginBtn").focus(); toast("Pulsa Entrar para probar su primer acceso"); }
+};
 
 // ---------- Add / edit ----------
 function openEditor(m) {
@@ -433,18 +572,12 @@ $("rows").onclick = async (e) => {
   if (act === "grant") {
     try {
       const r = await api("POST", `/members/${encodeURIComponent(id)}/access`);
-      if (r.temporaryPassword) {
-        $("accessText").textContent = `Modo demo: no se envían emails. Dale a ${m.name} esta contraseña temporal; al entrar con ${m.email} se le pedirá una nueva.`;
-        $("accessSecret").textContent = r.temporaryPassword; $("accessSecret").classList.remove("hidden");
-      } else {
-        $("accessText").textContent = `Hemos enviado a ${m.email} un email con su contraseña temporal. Al entrar se le pedirá una nueva.`;
-        $("accessSecret").classList.add("hidden");
-      }
-      $("accessDlg").showModal(); await load();
+      showAccess(m.name, m.email, r.temporaryPassword); await load();
     } catch (err) { $("appErr").textContent = err.message; }
   }
 };
-$("accessOk").onclick = () => { $("accessSecret").textContent = ""; $("accessDlg").close(); };
+$("accessOk").onclick = () => { $("accessPw").textContent = ""; $("accessDlg").close(); };
+$("uniBars").onclick = (e) => { const b = e.target.closest("[data-club]"); if (b) { clubFilter = clubFilter === b.dataset.club ? "" : b.dataset.club; render(); document.getElementById("clubChips").scrollIntoView({ behavior: "smooth", block: "start" }); } };
 
 // ---------- Profile and events (the link to other SEA modules) ----------
 function renderProfile() {
@@ -498,10 +631,7 @@ $("reqList").onclick = async (e) => {
     else {
       const r = await api("POST", `/join-requests/${encodeURIComponent(id)}/approve`, { giveAccess: req === "approve-access" });
       toast("Solicitud aprobada");
-      if (r.member?.temporaryPassword) {
-        $("accessText").textContent = `Modo demo: no se envían emails. Dale a ${r.member.name} esta contraseña temporal; al entrar con ${r.member.email} se le pedirá una nueva.`;
-        $("accessSecret").textContent = r.member.temporaryPassword; $("accessSecret").classList.remove("hidden"); $("accessDlg").showModal();
-      }
+      if (r.member?.hasAccess) showAccess(r.member.name, r.member.email, r.member.temporaryPassword);
     }
     await loadRequests(); await load();
   } catch (err) { $("reqErr").textContent = err.message; e.target.disabled = false; }
