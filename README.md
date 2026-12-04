@@ -1,5 +1,9 @@
 # SEA · Directorio de miembros
 
+> **Hackathon AWS UC3M x SEA (4 Dec 2026)** · Module: *Base de datos de miembros con roles* ·
+> Live demo: https://main.d182bmt62o12et.amplifyapp.com
+> Prepared in the days before the event (see the commit history, which is the real one) and submitted at the hackathon.
+
 Member database with roles for **SEA (Spanish Entrepreneurship Association)**, the platform that brings together
 the university entrepreneurship clubs of Madrid: UC3M, UPM, ICADE, UCJC, UCM, Universidad Europea and CUNEF.
 Built on AWS, serverless, in Spanish.
