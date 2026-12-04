@@ -15,6 +15,7 @@ window.SITE = {
     join: "https://main.d182bmt62o12et.amplifyapp.com/#solicitudes",      // Módulo 2: Solicitudes
     members: "https://main.d182bmt62o12et.amplifyapp.com/#directorio",    // Módulo 3: Miembros y roles
     calendar: "https://main.d182bmt62o12et.amplifyapp.com/#inicio",       // Módulo 4: Calendario (eventos públicos)
+    avisos: "https://main.d21t1p7o2f0jda.amplifyapp.com",                 // Módulo 6: Avisos entre clubs
     eventsApi: "https://in71870rnf.execute-api.eu-north-1.amazonaws.com/public/events" // "" = usar solo los eventos de abajo
   },
 
@@ -82,7 +83,8 @@ window.SITE = {
   ],
   ticker: ["Hackathons", "Talleres AWS", "Networking entre clubs", "Pitch nights", "Mentores", "Fundadores e inversores", "7 universidades"],
 
-  stepsTitle: "Únete en tres pasos",
+
+  stepsTitle: "Elige tu club, envía una solicitud y su admin te da acceso.",
   steps: [
     { title: "Elige tu club", text: "Busca el club de emprendimiento de tu universidad." },
     { title: "Envía tu solicitud", text: "Rellena un formulario corto: nombre, email y universidad." },

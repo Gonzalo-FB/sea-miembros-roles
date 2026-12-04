@@ -6,6 +6,8 @@
 <title>SEA · Clubs de emprendimiento universitario de Madrid</title>
 <meta name="description" content="La SEA une a los clubs de emprendimiento de siete universidades de Madrid. Eventos, comunidad y cómo unirte.">
 <link rel="icon" href="logos/sea.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <style>
   /* Colores: cambia --accent para cambiar el color de toda la web */
   :root {
@@ -134,6 +136,7 @@
   .soc:hover::after { transform: scale(1.3); }
   @media (prefers-reduced-motion: reduce) { .ticker-row { animation: none; flex-wrap: wrap; } }
 
+
   /* Steps */
   .steps { background: var(--ink); color: #fff; border-radius: 28px; padding: 56px 28px; position: relative; overflow: hidden; }
   .steps::before { content: ""; position: absolute; width: 480px; height: 480px; right: -160px; top: -200px; border-radius: 50%; background: radial-gradient(circle, rgba(255,178,36,.25), transparent 65%); }
@@ -184,6 +187,185 @@
   header.stuck { position: fixed; background: rgba(8,26,54,.82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 1px 0 rgba(255,255,255,.08); animation: rise .35s ease both; }
   header.stuck .nav { padding-top: 10px; padding-bottom: 10px; }
   @media (prefers-reduced-motion: reduce) { .hero *, .orb, .shine, .marquee .strip-row, header.stuck { animation: none !important; } .marquee .strip-row { flex-wrap: wrap; width: auto; } }
+
+  /* ---- Plataforma (módulos) + extra motion ---- */
+  .progress { position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 20; background: linear-gradient(90deg, var(--accent), #ff7a59, #7a4dff); transform-origin: 0 50%; transform: scaleX(0); }
+  .platform { background: radial-gradient(900px 420px at 85% 0%, rgba(47,107,255,.35), transparent 60%), radial-gradient(700px 380px at 0% 100%, rgba(122,77,255,.3), transparent 60%), var(--navy); color: #fff; position: relative; overflow: hidden; }
+  .platform h2 { color: #fff; } .platform .lead { color: #b9c5da; } .platform .sec-head .eyebrow { color: var(--accent); }
+  .mod-grid { display: grid; gap: 16px; }
+  @media (min-width: 620px) { .mod-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1000px) { .mod-grid { grid-template-columns: repeat(4, 1fr); } }
+  .mod { --mx: 50%; --my: 50%; position: relative; display: flex; flex-direction: column; gap: 10px; padding: 26px 24px; min-height: 230px; border-radius: var(--r); text-decoration: none; color: #fff;
+    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); overflow: hidden; isolation: isolate; transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; transform-style: preserve-3d; }
+  .mod::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(260px circle at var(--mx) var(--my), rgba(255,178,36,.22), transparent 65%); opacity: 0; transition: opacity .3s; }
+  .mod:hover { border-color: rgba(255,178,36,.55); box-shadow: 0 30px 60px -30px rgba(0,0,0,.7); }
+  .mod:hover::before { opacity: 1; }
+  .mod .ic { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; font-size: 1.4rem; background: linear-gradient(135deg, rgba(255,178,36,.95), #ff7a59); color: var(--accent-ink); box-shadow: 0 10px 24px -10px rgba(255,178,36,.8); transition: transform .3s ease; }
+  .mod:hover .ic { transform: rotate(-8deg) scale(1.08); }
+  .mod h3 { margin: 6px 0 0; font-size: 1.18rem; letter-spacing: -.01em; }
+  .mod p { margin: 0; color: #b9c5da; font-size: .93rem; }
+  .mod .go { margin-top: auto; font-weight: 700; font-size: .9rem; color: var(--accent); }
+  .mod .go .arr { display: inline-block; transition: transform .2s; } .mod:hover .go .arr { transform: translateX(4px); }
+  .tag { position: absolute; top: 18px; right: 18px; font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 4px 9px; border-radius: 999px; background: rgba(255,255,255,.1); color: #dbe4f5; }
+  .tag.new { background: var(--accent); color: var(--accent-ink); animation: pulse 2.4s ease-in-out infinite; }
+  .mod.soon { opacity: .7; cursor: default; } .mod.soon:hover { border-color: rgba(255,255,255,.25); }
+  .mod-grid .mod:nth-child(2) { transition-delay: .06s; } .mod-grid .mod:nth-child(3) { transition-delay: .12s; } .mod-grid .mod:nth-child(4) { transition-delay: .18s; }
+  .mod.in:hover { transition-delay: 0s; }
+  .aws { margin-top: 34px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: #93a3bf; font-size: .85rem; }
+  .aws .chip { font-weight: 600; }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,178,36,.6); } 50% { box-shadow: 0 0 0 8px rgba(255,178,36,0); } }
+  .club, .past, .event { background-image: radial-gradient(220px circle at var(--mx, -999px) var(--my, -999px), rgba(255,178,36,.12), transparent 70%); }
+  @media (prefers-reduced-motion: reduce) { .progress { display: none; } .tag.new { animation: none; } .mod { transition: none; } }
+  .signin { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; padding: 6px 12px; border-radius: 999px; font-size: .86rem; font-weight: 600; color: #dbe4f5; text-decoration: none; border: 1px solid rgba(255,255,255,.22); transition: background .2s, color .2s, border-color .2s; }
+  .signin svg { width: 15px; height: 15px; fill: currentColor; opacity: .85; }
+  .signin:hover { color: #fff; background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.4); }
+  .shine.swap { transition: opacity .35s ease, filter .35s ease; }
+  .shine.out { opacity: 0; filter: blur(6px); }
+  .hero h1 { min-height: 3.09em; }
+  .hero-glow { position: absolute; width: 520px; height: 520px; border-radius: 50%; pointer-events: none; left: 0; top: 0; transform: translate(-50%, -50%); background: radial-gradient(circle, rgba(255,178,36,.16), transparent 60%); transition: opacity .4s; opacity: 0; z-index: 0; }
+  .hero:hover .hero-glow { opacity: 1; }
+
+  /* ---- Organic pass: fewer boxes, editorial type, soft transitions ---- */
+  :root { --serif: "Instrument Serif", Georgia, "Times New Roman", serif; --bg: #f7f4ee; --line: #e6dfd3; }
+  body { background: var(--bg); }
+  .hero::after { display: none; }
+  .hero { border-radius: 0 0 48px 48px; }
+  .orb { opacity: .4; }
+  .shine, .shine.swap { background: none; color: var(--accent); -webkit-background-clip: initial; background-clip: initial; animation: none; font-family: var(--serif); font-style: italic; font-weight: 400; letter-spacing: -.01em; }
+  h2 { font-family: var(--serif); font-weight: 400; letter-spacing: -.01em; font-size: clamp(2.3rem, 5.4vw, 3.6rem); line-height: 1.02; }
+  .sec-head .eyebrow, .eyebrow { font-family: var(--serif); font-style: italic; text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 1.15rem; margin-bottom: 8px; }
+  .hero .eyebrow { color: #f3c77a; }
+  section { padding: 72px 0; }
+  /* numbers: open, no boxes */
+  .num { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 18px 0 0; }
+  .num b { font-family: var(--serif); font-weight: 400; }
+  /* clubs: a list, not tiles */
+  .clubs { background: transparent; border: 0; }
+  .club-grid { gap: 0 36px; }
+  .club { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 22px 0; }
+  .club:hover { transform: none; box-shadow: none; background: none; }
+  .club:hover b { color: #a35f00; }
+  /* events and past: divided rows instead of cards */
+  .event-grid, .past-grid { gap: 0 36px; }
+  .event, .past { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 22px 0; }
+  .event:hover, .past:hover { transform: none; box-shadow: none; }
+  .past::before { display: none; }
+  .past:hover h3 { color: #a35f00; }
+  .date { background: none; color: var(--ink); width: auto; padding: 0; text-align: left; border-radius: 0; }
+  .date b { font-family: var(--serif); font-weight: 400; font-size: 2.4rem; }
+  .club, .past, .event { background-image: none; }
+  /* platform: flowing dark band, numbered items, no cards */
+  .platform { border-radius: 48px; margin: 24px 12px; background: radial-gradient(800px 400px at 90% 0%, rgba(47,107,255,.28), transparent 60%), var(--navy); }
+  .mod-grid { counter-reset: m; gap: 0 36px; }
+  .mod { background: none; border: 0; border-top: 1px solid rgba(255,255,255,.16); border-radius: 0; padding: 22px 0 8px; min-height: 0; counter-increment: m; }
+  .mod::before { display: none; }
+  .mod::after { content: "0" counter(m); position: absolute; top: 22px; right: 0; font-family: var(--serif); font-style: italic; color: rgba(255,255,255,.35); font-size: 1.1rem; }
+  .mod h3 { font-family: var(--serif); font-weight: 400; font-size: 1.7rem; margin: 0; }
+  .mod:hover { box-shadow: none; border-color: var(--accent); transform: none !important; }
+  .tag { position: static; display: inline-block; width: fit-content; background: none; padding: 0; color: var(--accent); font-family: var(--serif); font-style: italic; text-transform: none; letter-spacing: 0; font-size: 1rem; font-weight: 400; }
+  .aws .chip { background: none; border-color: rgba(255,255,255,.18); }
+  /* steps band and socials softer */
+  .steps { border-radius: 48px; }
+  .soc { border-radius: 28px; }
+  .soc:hover { transform: translateY(-3px); }
+  .ticker { transform: rotate(-1.2deg); margin: 10px -10px; }
+  .ticker-row span { font-family: var(--serif); font-weight: 400; font-style: italic; font-size: clamp(1.2rem, 3vw, 1.7rem); }
+  .progress { height: 2px; background: var(--accent); }
+  body { overflow-x: hidden; } @supports (overflow: clip) { body { overflow-x: clip; } }
+  @media (max-width: 600px) {
+    .hero { border-radius: 0 0 32px 32px; }
+    .platform, .steps { border-radius: 32px; }
+    .platform { margin: 16px 8px; }
+    section { padding: 56px 0; }
+    .ticker { margin: 6px 0; }
+    .numbers { gap: 10px; }
+    .num span { font-size: .85rem; }
+  }
+
+  /* ==== Editorial redesign (design rules in ../CLAUDE.md) ==== */
+  :root { --paper: #F6F2EA; --ink: #14181F; --navy: #14181F; --accent: #FF462E; --accent-ink: #fff; --text: #14181F; --muted: #5E6470; --line: #E2DCD0; --bg: #F6F2EA; --card: #F6F2EA;
+    --serif: "Instrument Serif", Georgia, serif; --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body { font-family: var(--sans); font-size: 17px; line-height: 1.6; background: var(--paper); color: var(--ink); }
+  h1, h2, h3, .hero h1 { font-family: var(--serif); font-weight: 400; letter-spacing: 0; }
+  h3, .event h3, .past h3, .club b, .mod h3 { font-family: var(--serif); font-weight: 400; font-size: 1.5rem; line-height: 1.15; color: inherit; }
+  .lead, p { max-width: 62ch; }
+  section { padding: 120px 0; }
+  .orb, .hero-glow, .progress, .ticker, .strip, .hero-logos, .numbers, .aws, .tag { display: none !important; }
+  .sec-head .eyebrow, .steps .eyebrow { display: none; }
+  .sec-head { margin-bottom: 48px; }
+  .reveal, .reveal.in { opacity: 1 !important; transform: none !important; transition: none !important; }
+  /* header */
+  header.stuck { background: rgba(20,24,31,.94); animation: none; }
+  .signin { border-color: rgba(255,255,255,.3); }
+  /* buttons: squarer, flat, one primary */
+  .btn { border-radius: 6px; min-height: 48px; box-shadow: none !important; font-weight: 600; }
+  .btn:hover { transform: none; }
+  .btn-accent { background: var(--accent); color: #fff; } .btn-accent:hover { background: #e63a23; }
+  .btn-ghost { border: 0; padding: 0 6px; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
+  .btn-dark { background: none; color: var(--ink); border: 0; padding: 0; min-height: 0; text-decoration: underline; text-underline-offset: 5px; }
+  /* hero: flat ink, split layout */
+  .hero { background: var(--ink); border-radius: 0; }
+  .hero .wrap { display: grid; gap: 28px; padding-top: 116px; padding-bottom: 80px; }
+  @media (min-width: 900px) { .hero .wrap { grid-template-columns: 1.5fr 1fr; align-items: end; } .hero .eyebrow, .hero h1, .hero p, .hero .cta { grid-column: 1; } .hero-side { grid-column: 2; grid-row: 1 / span 4; } }
+  .hero .eyebrow { font-family: var(--sans); font-style: normal; font-size: .85rem; letter-spacing: .02em; color: #A9AEB8; margin: 0; }
+  .hero h1 { font-size: clamp(2.8rem, 6.4vw, 5.2rem); line-height: 1; max-width: 17ch; min-height: 2.05em; margin: 0; }
+  .hero h1 .shine { color: var(--accent); font-style: italic; }
+  .hero p { color: #C4C8D0; margin: 0; }
+  .hero-side { border-top: 1px solid rgba(255,255,255,.2); padding-top: 20px; display: flex; flex-direction: column; gap: 6px; }
+  .hs-k { font-size: .85rem; color: #A9AEB8; }
+  #heroNext { display: flex; flex-direction: column; gap: 2px; }
+  .hs-d { font-family: var(--serif); font-weight: 400; font-size: 3.2rem; line-height: 1; color: #fff; }
+  .hs-t { font-size: 1.1rem; color: #fff; font-weight: 500; } .hs-p { color: #A9AEB8; font-size: .95rem; }
+  .hs-logos { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+  .hs-logos img { height: 30px; width: auto; max-width: 92px; object-fit: contain; background: #fff; border-radius: 4px; padding: 4px 6px; }
+  /* about: one statement */
+  .about-grid { display: block; } #sobre h2 { font-size: clamp(2.4rem, 5vw, 3.8rem); max-width: 18ch; }
+  #sobre .lead { font-size: 1.2rem; color: var(--muted); margin-top: 20px; }
+  /* clubs: a table, not tiles */
+  .clubs { background: none; border: 0; padding-top: 0; }
+  .club-grid { display: block; border-bottom: 1px solid var(--line); }
+  .club { display: grid; grid-template-columns: 150px 1fr auto; gap: 24px; align-items: center; padding: 18px 0; border-top: 1px solid var(--line); background: none; }
+  .club .logo { height: 40px; } .club .logo img { max-height: 40px; max-width: 130px; }
+  .club b { font-size: 1.35rem; } .club .go { margin: 0; color: var(--accent); font-weight: 500; font-size: .95rem; }
+  .club:hover b { color: var(--accent); }
+  @media (max-width: 640px) { .club { grid-template-columns: 90px 1fr; gap: 14px; } .club .go { grid-column: 2; } .club .logo img { max-width: 84px; } }
+  /* events: one featured, rest as list */
+  #eventos { padding-top: 0 !important; }
+  .events-head { align-items: baseline; }
+  .event-grid { display: block; border-bottom: 1px solid var(--line); }
+  .event { display: grid; grid-template-columns: 110px 1fr; gap: 24px; padding: 22px 0; border-top: 1px solid var(--line); }
+  .date { text-align: left; } .date b { font-size: 2.6rem; color: var(--ink); } .date span { color: var(--accent); font-weight: 600; letter-spacing: .04em; }
+  .event:first-child .date b { font-size: 4.4rem; } .event:first-child h3 { font-size: 2.2rem; }
+  .event p { color: var(--muted); }
+  /* past events: a timeline with dates in the margin */
+  .past-grid { display: block; border-bottom: 1px solid var(--line); }
+  .past { display: grid; grid-template-columns: 200px 1fr; column-gap: 32px; row-gap: 4px; padding: 24px 0; border-top: 1px solid var(--line); }
+  .past > * { grid-column: 2; } .past .meta { grid-column: 1; grid-row: 1 / span 4; color: var(--muted); letter-spacing: .02em; text-transform: none; font-weight: 500; font-size: .9rem; }
+  .past p { color: var(--muted); } .past .src { color: var(--accent); font-weight: 500; }
+  @media (max-width: 640px) { .past { grid-template-columns: 1fr; } .past > *, .past .meta { grid-column: 1; grid-row: auto; } }
+  /* platform: ink band, numbered rows */
+  .platform { background: var(--ink); border-radius: 0; margin: 0; }
+  .mod-grid { display: block; border-bottom: 1px solid rgba(255,255,255,.16); }
+  .mod { display: grid; grid-template-columns: 1fr 1.3fr auto; gap: 24px; align-items: baseline; padding: 24px 0; }
+  .mod::after { position: static; order: -1; }
+  .mod { grid-template-columns: 48px 1fr 1.3fr auto; }
+  .mod h3 { font-size: 1.7rem; } .mod p { color: #A9AEB8; } .mod .go { margin: 0; color: var(--accent); }
+  @media (max-width: 760px) { .mod { grid-template-columns: 40px 1fr; } .mod p, .mod .go { grid-column: 2; } }
+  /* socials: plain list */
+  .social-grid { display: block; border-bottom: 1px solid var(--line); }
+  .soc, .soc.instagram, .soc.linkedin, .soc.meetup { background: none; color: var(--ink); border-radius: 0; min-height: 0; padding: 18px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 28px 1fr auto; gap: 4px 16px; align-items: center; box-shadow: none !important; }
+  .soc::after { display: none; } .soc:hover { transform: none; } .soc:hover .h { color: var(--accent); }
+  .soc svg { width: 20px; height: 20px; grid-row: 1 / span 2; } .soc .n { grid-column: 2; font-size: .85rem; letter-spacing: .02em; text-transform: none; color: var(--muted); opacity: 1; }
+  .soc .h { grid-column: 2; font-family: var(--serif); font-weight: 400; font-size: 1.5rem; } .soc p { display: none; }
+  .soc .go { grid-column: 3; grid-row: 1 / span 2; color: var(--accent); font-weight: 500; }
+  /* join: one closing line */
+  .steps { background: none; color: var(--ink); border-radius: 0; padding: 0; border-top: 1px solid var(--line); padding-top: 64px; }
+  .steps::before { display: none; } .steps h2 { color: var(--ink); } .step-grid { display: none; }
+  /* footer */
+  footer { border-top: 1px solid var(--line); }
+  .foot { border-top: 0; }
+  @media (max-width: 600px) { section { padding: 72px 0; } .hero .wrap { padding-top: 110px; padding-bottom: 64px; } .event { grid-template-columns: 76px 1fr; gap: 14px; } .event:first-child .date b { font-size: 3.2rem; } .event:first-child h3 { font-size: 1.7rem; } }
+  .hero .eyebrow, .hero h1, .hero p, .hero .cta, .hero-logos { animation: none !important; }
 </style>
 </head>
 <body>
@@ -197,8 +379,9 @@
       <a class="hide-sm" href="#clubs">Clubs</a>
       <a class="hide-sm" href="#eventos">Eventos</a>
       <a class="hide-sm" href="#pasados">Pasados</a>
+      <a class="hide-sm" href="#plataforma">Plataforma</a>
       <a class="hide-sm" href="#siguenos">Redes</a>
-      <a class="btn btn-accent btn-sm" data-link="members" href="#">Acceso miembros</a>
+      <a class="signin" data-link="members" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5Z"/></svg>Identifícate</a>
     </nav>
   </div>
 </header>
@@ -212,9 +395,10 @@
       <p data-text="hero.text"></p>
       <div class="cta">
         <a class="btn btn-accent" data-link="join" href="#"><span data-text="hero.join"></span> <span class="arr" aria-hidden="true">→</span></a>
-        <a class="btn btn-ghost" data-link="members" href="#" data-text="hero.members"></a>
+        <a class="btn btn-ghost" href="#plataforma">Descubre la plataforma</a>
       </div>
       <div class="hero-logos" id="heroChips"><span>Clubs en</span></div>
+      <aside class="hero-side" aria-label="Próximo evento"><span class="hs-k">Próximo evento</span><div id="heroNext"></div><div class="hs-logos" id="heroLogos"></div></aside>
     </div>
   </div>
 
@@ -259,10 +443,25 @@
     </div>
   </section>
 
+
   <section id="pasados" style="padding-top:0">
     <div class="wrap">
       <div class="sec-head reveal"><span class="eyebrow">Ya pasó</span><h2 data-text="pastTitle"></h2><p class="lead" data-text="pastText"></p></div>
       <div class="past-grid" id="past"></div>
+    </div>
+  </section>
+
+  <section class="platform" id="plataforma">
+    <div class="wrap">
+      <div class="sec-head reveal"><span class="eyebrow">La plataforma</span><h2>Herramientas para los admins de los clubs</h2><p class="lead">Construidas sobre AWS: Amazon Cognito, AWS Lambda, API Gateway, DynamoDB y AWS Amplify.</p></div>
+      <div class="mod-grid">
+        <a class="mod reveal" href="https://main.d182bmt62o12et.amplifyapp.com/#directorio"><h3>Directorio y roles</h3><p>Quién está en cada club y qué puede gestionar: admin SEA, admin de club, moderador y miembro.</p><span class="go">Entrar <span class="arr">→</span></span></a>
+        <a class="mod reveal" href="https://main.d182bmt62o12et.amplifyapp.com/#solicitudes"><h3>Solicitudes de alta</h3><p>Cualquiera puede pedir unirse a su club; los admins aprueban o rechazan en un clic.</p><span class="go">Solicitar <span class="arr">→</span></span></a>
+        <a class="mod reveal" href="#eventos"><h3>Calendario de clubs</h3><p>Los eventos de los siete clubs en un calendario compartido, en directo desde la base de datos.</p><span class="go">Ver eventos <span class="arr">→</span></span></a>
+        <a class="mod reveal" href="https://main.d21t1p7o2f0jda.amplifyapp.com/"><h3>Avisos entre clubs</h3><p>Anuncios de la SEA y de cada club, para un club o para todos, con filtro por canal.</p><span class="go">Ver avisos <span class="arr">→</span></span></a>
+        <a class="mod reveal" href="https://cuotas.d182bmt62o12et.amplifyapp.com/cuotas.html"><span class="tag">nuevo</span><h3>Panel de cuotas</h3><p>Cuotas por miembro (pagado, pendiente, vencido), totales del club y exportación a CSV.</p><span class="go">Abrir panel <span class="arr">→</span></span></a>
+      </div>
+      <div class="aws reveal"><span>Hecho con</span><span class="chip">Amazon Cognito</span><span class="chip">AWS Lambda</span><span class="chip">API Gateway</span><span class="chip">DynamoDB</span><span class="chip">AWS Amplify</span></div>
     </div>
   </section>
 
@@ -293,6 +492,7 @@
         <a data-link="join" href="#">Solicitudes</a>
         <a data-link="members" href="#">Acceso miembros</a>
         <a data-link="calendar" href="#">Calendario</a>
+        <a data-link="avisos" href="#">Avisos entre clubs</a>
       </nav>
     </div>
     <p data-text="footer.tagline" style="margin-top:22px"></p>
@@ -315,6 +515,7 @@
   $("numbers").innerHTML = S.about.numbers.map(n => `<div class="num"><b data-n="${esc(parseFloat(n.value))}" data-suf="${esc(String(n.value).replace(/^[\d.]+/, ""))}">${esc(n.value)}</b><span>${esc(n.label)}</span></div>`).join("");
   $("clubGrid").innerHTML = S.clubs.map(c => `<a class="club reveal" href="${esc(S.links.join)}" aria-label="Solicita unirte al club de ${esc(c.name)}">
       <div class="logo"><img src="${esc(c.logo)}" alt="" loading="lazy"></div><b>${esc(c.name)}</b><span class="go">Club de emprendimiento ${esc(c.code)} →</span></a>`).join("");
+  if ($("heroLogos")) $("heroLogos").innerHTML = S.clubs.map(c => `<img src="${esc(c.logo)}" alt="${esc(c.name)}" loading="lazy">`).join("");
   $("strip").innerHTML = S.clubs.map(c => `<img src="${esc(c.logo)}" alt="${esc(c.name)}" loading="lazy">`).join("");
   $("steps").innerHTML = S.steps.map(s => `<li class="step"><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></li>`).join("");
 
@@ -345,6 +546,8 @@
   const tk = (S.ticker || []).map(t => `<span>${esc(t)}</span>`).join("");
   $("ticker").innerHTML = tk + tk + tk + tk;
 
+
+
   const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
   const longDate = (d) => `${+d.slice(8, 10)} ${MONTHS[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}`;
@@ -353,6 +556,8 @@
       <span class="src">Ver fuente ↗</span></a>`).join("");
   const clubName = (code) => code === "SEA" ? "SEA" : (S.clubs.find(c => c.code === code)?.code || code);
   const drawEvents = (list) => {
+    const nx = list[0];
+    if (nx && $("heroNext")) $("heroNext").innerHTML = `<b class="hs-d">${+nx.date.slice(8, 10)} ${MONTHS[+nx.date.slice(5, 7) - 1] || ""}</b><span class="hs-t">${esc(nx.title)}</span><span class="hs-p">${esc([clubName(nx.club), nx.place].filter(Boolean).join(" · "))}</span>`;
     $("events").innerHTML = list.slice(0, 3).map(e => `<article class="event reveal in">
       <div class="date"><b>${+e.date.slice(8, 10)}</b><span>${MONTHS[+e.date.slice(5, 7) - 1] || ""}</span></div>
       <div><h3>${esc(e.title)}</h3><p>${esc([clubName(e.club), e.time, e.place].filter(Boolean).join(" · "))}</p></div></article>`).join("")
@@ -373,6 +578,30 @@
     const io = new IntersectionObserver((entries) => entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add("in"); en.target.querySelectorAll("[data-n]").forEach(countUp); io.unobserve(en.target); } }), { threshold: .12 });
     els.forEach(el => io.observe(el));
   } else els.forEach(el => el.classList.add("in"));
+})();
+</script>
+<script>
+// Extra motion: scroll progress bar, cursor spotlight on cards, gentle 3D tilt on platform cards.
+(() => {
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const bar = document.createElement("div"); bar.className = "progress"; bar.setAttribute("aria-hidden", "true"); document.body.prepend(bar);
+  const onScroll = () => { const h = document.documentElement; bar.style.transform = `scaleX(${h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight)})`; };
+  addEventListener("scroll", onScroll, { passive: true }); onScroll();
+  if (calm) return;
+  // Hero: rotating highlighted words and a glow that follows the mouse
+  const hero = document.querySelector(".hero"), glow = document.createElement("span");
+  glow.className = "hero-glow"; hero.prepend(glow);
+  hero.addEventListener("pointermove", (e) => { const r = hero.getBoundingClientRect(); glow.style.left = (e.clientX - r.left) + "px"; glow.style.top = (e.clientY - r.top) + "px"; });
+  const words = ["empiezan a construir", "lanzan sus ideas", "encuentran equipo", "crean su startup"];
+  const hl = document.querySelector("#heroTitle .shine");
+  if (hl) { hl.classList.add("swap"); let k = 0;
+    setInterval(() => { hl.classList.add("out"); setTimeout(() => { k = (k + 1) % words.length; hl.textContent = words[k]; hl.classList.remove("out"); }, 380); }, 2800); }
+  document.addEventListener("pointermove", (e) => {
+    const card = e.target.closest && e.target.closest(".mod, .club, .past, .event"); if (!card) return;
+    const r = card.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    card.style.setProperty("--mx", x + "px"); card.style.setProperty("--my", y + "px");
+  });
+  document.addEventListener("pointerout", (e) => { const m = e.target.closest && e.target.closest(".mod"); if (m && !m.contains(e.relatedTarget)) m.style.transform = ""; });
 })();
 </script>
 </body>
