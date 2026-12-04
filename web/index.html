@@ -181,7 +181,12 @@
   .name-btn:hover { color: var(--blue-600); text-decoration: underline; }
   .bio { color: var(--text); margin: 10px 0 0; font-size: .93rem; }
   .prof-head { display: flex; gap: 14px; align-items: center; }
-  .prof-head .avatar { width: 52px; height: 52px; font-size: 1rem; margin: 0; }
+  .prof-head .avatar, .avatar.big { width: 52px; height: 52px; font-size: 1rem; margin: 0; }
+  .me-row { display: flex; gap: 16px; align-items: flex-start; }
+  .me-row dl { flex: 1; }
+  .me-row .avatar.big { margin-top: 14px; flex: none; }
+  .req-who { display: flex; gap: 12px; align-items: flex-start; }
+  .req-who .avatar { width: 38px; height: 38px; margin: 2px 0 0; flex: none; }
   .prof-meta { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 16px 0 0; font-size: .9rem; }
   .prof-meta dt { color: var(--muted); } .prof-meta dd { margin: 0; font-weight: 600; word-break: break-word; }
   .check { display: flex; gap: 10px; align-items: center; font-size: .9rem; color: var(--text); font-weight: 500; margin: 10px 0 0; }
@@ -215,7 +220,7 @@
     .smart { padding-left: 10px; } .smart-icon { display: none; } #smartQ::placeholder { font-size: .85rem; }
     header button { padding: 6px 10px; }
     th, td { padding: 10px 6px; } td.name { white-space: normal; } .card { padding: 16px; }
-    .avatar { display: none; }
+    td .avatar { width: 26px; height: 26px; font-size: .65rem; margin-right: 8px; }
     .req { flex-direction: column; align-items: stretch; } .req .btns { justify-content: flex-start; }
     .login { padding: 24px; }
     .hero h1 { font-size: 1.7rem; margin-bottom: 8px; }
@@ -296,7 +301,7 @@
     </div>
     <div class="grid2">
       <div class="card profile"><div class="card-head"><div class="eyebrow">Mi perfil</div><button class="link" id="editMyProfile" type="button">Editar mi perfil</button></div>
-        <dl id="profile"></dl><p class="bio" id="myBio"></p><div class="skills" id="mySkills"></div></div>
+        <div class="me-row"><span id="myAvatar"></span><dl id="profile"></dl></div><p class="bio" id="myBio"></p><div class="skills" id="mySkills"></div></div>
       <div class="card events"><div class="eyebrow">Próximos eventos de tu club</div><ul id="events"></ul>
         <p class="fine">Datos de ejemplo. Aquí se conectará el módulo «Calendario compartido» usando el mismo login y el mismo club.</p></div>
     </div>
@@ -363,7 +368,7 @@
 </dialog>
 
 <dialog id="profDlg">
-  <div class="prof-head"><span class="avatar" id="pAvatar"></span><div><h3 id="pName"></h3><div id="pBadges"></div></div></div>
+  <div class="prof-head"><span id="pAvatar"></span><div><h3 id="pName"></h3><div id="pBadges"></div></div></div>
   <p class="bio" id="pBio"></p><div class="skills" id="pSkills"></div>
   <dl class="prof-meta" id="pMeta"></dl>
   <div class="row"><button type="button" class="link hidden" id="pEdit">Editar perfil</button><button type="button" class="primary" id="pClose">Cerrar</button></div>
@@ -406,6 +411,14 @@ const { region, clientId, apiUrl } = window.APP_CONFIG;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ROLE_LABEL = { "sea-admin": "Admin SEA", "club-admin": "Admin de club", "moderator": "Moderador", "member": "Miembro" };
+// Avatar: initials in a circle whose colour comes from the name (same person, same colour; no image upload).
+const AVATAR_COLOURS = [["#e3ebff", "#2048b8"], ["#fdecd2", "#8a4b00"], ["#e2f4ea", "#17693c"], ["#efe7fd", "#5b33b8"],
+  ["#fde4e7", "#a3283a"], ["#dff3f6", "#0d6473"], ["#fff3c4", "#7a5a00"], ["#e9edf3", "#33405a"]];
+function avatarHtml(name, cls = "avatar") {
+  let h = 0; for (const ch of String(name || "")) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  const [bg, fg] = AVATAR_COLOURS[h % AVATAR_COLOURS.length];
+  return `<span class="${cls}" aria-hidden="true" style="background:${bg};color:${fg}">${esc(initials(name))}</span>`;
+}
 const initials = (n) => String(n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
 let token = sessionStorage.getItem("idToken");
 let me = null, members = [], clubFilter = "", editingId = null, challenge = null, confirmAction = null;
@@ -506,7 +519,7 @@ function render() {
       manage ? `<button class="link danger" data-act="del" data-id="${esc(m.id)}">Eliminar</button>` : "",
     ].join("") : "";
     return `<tr>
-      <td class="name"><span class="avatar" aria-hidden="true">${esc(initials(m.name))}</span><button class="name-btn" data-act="view" data-id="${esc(m.id)}">${esc(m.name)}</button>${isMe(m) ? '<span class="badge you">Tú</span>' : ""}${m.hasAccess ? '<span class="dot" title="Tiene acceso a la plataforma" aria-label="con acceso"></span>' : ""}</td>
+      <td class="name">${avatarHtml(m.name)}<button class="name-btn" data-act="view" data-id="${esc(m.id)}">${esc(m.name)}</button>${isMe(m) ? '<span class="badge you">Tú</span>' : ""}${m.hasAccess ? '<span class="dot" title="Tiene acceso a la plataforma" aria-label="con acceso"></span>' : ""}</td>
       <td><span class="club-tag">${esc(m.club)}</span></td>
       <td class="hide-sm hide-md muted">${esc(m.position) || "—"}${(m.skills || []).length ? `<div class="skills">${m.skills.slice(0, 3).map(k => `<span class="skill">${esc(k)}</span>`).join("")}</div>` : ""}</td>
       <td><span class="badge r-${esc(m.role)}">${esc(ROLE_LABEL[m.role] || m.role)}</span></td>
@@ -645,6 +658,7 @@ function renderProfile() {
   const rows = [["Nombre", me.name || "—"], ["Email", me.email], ["Club", me.club || "—"],
     ["Rol", ROLE_LABEL[me.role]], ["Cargo", me.position || "—"]];
   $("profile").innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
+  $("myAvatar").innerHTML = avatarHtml(me.name || me.email, "avatar big");
   const p = me.profile || {};
   $("myBio").textContent = p.bio || "Aún no has escrito nada sobre ti.";
   $("myBio").classList.toggle("muted", !p.bio);
@@ -658,7 +672,7 @@ const UNIVERSITY = { UC3M: "Universidad Carlos III de Madrid", UPM: "Universidad
 let viewing = null, profTarget = null;
 function viewProfile(m) {
   viewing = m;
-  $("pAvatar").textContent = initials(m.name); $("pName").textContent = m.name;
+  $("pAvatar").innerHTML = avatarHtml(m.name); $("pName").textContent = m.name;
   $("pBadges").innerHTML = `<span class="badge r-${esc(m.role)}">${esc(ROLE_LABEL[m.role] || m.role)}</span> <span class="club-tag">${esc(m.club)}</span>`;
   $("pBio").textContent = m.bio || ""; $("pBio").classList.toggle("hidden", !m.bio);
   $("pSkills").innerHTML = (m.skills || []).map(k => `<span class="skill">${esc(k)}</span>`).join("");
@@ -722,9 +736,9 @@ async function loadRequests() {
   $("reqErr").textContent = "";
   try { requests = await api("GET", "/join-requests"); } catch (e) { $("reqErr").textContent = e.message; return; }
   $("reqCount").textContent = requests.length; $("reqCount").classList.toggle("hidden", !requests.length);
-  $("reqList").innerHTML = requests.map(r => `<div class="req"><div><b>${esc(r.name)}</b> <span class="club-tag">· ${esc(r.club)}</span>
+  $("reqList").innerHTML = requests.map(r => `<div class="req"><div class="req-who">${avatarHtml(r.name)}<div><b>${esc(r.name)}</b> <span class="club-tag">· ${esc(r.club)}</span>
       <p>${esc(r.email)} · ${new Date(r.createdAt).toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short" })}</p>
-      ${r.message ? `<p>«${esc(r.message)}»</p>` : ""}</div>
+      ${r.message ? `<p>«${esc(r.message)}»</p>` : ""}</div></div>
       <div class="btns"><button class="primary" data-req="approve-access" data-id="${esc(r.id)}">Aprobar y dar acceso</button>
       <button data-req="approve" data-id="${esc(r.id)}">Aprobar</button>
       <button class="link danger" data-req="reject" data-id="${esc(r.id)}">Rechazar</button></div></div>`).join("")

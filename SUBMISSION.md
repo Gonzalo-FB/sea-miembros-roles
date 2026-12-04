@@ -25,7 +25,7 @@ Amazon Cognito, Amazon API Gateway (HTTP API + JWT authorizer), AWS Lambda (Node
 Directorio de miembros con roles para la SEA: la capa base sobre la que se conectan el resto de módulos de la plataforma.
 - Cuatro roles con permisos comprobados en el servidor: Admin SEA (los 7 clubs), Admin de club (solo su club), Moderador (revisa las solicitudes de alta y la actividad de su club) y Miembro (consulta).
 - Login con Cognito (grupos = rol, atributo club): dar y quitar acceso desde la ficha, contraseña nueva en el primer acceso, y los cambios de rol se aplican al login.
-- Perfiles con bio, habilidades y LinkedIn; email y teléfono solo si la persona quiere (los admins lo ven todo).
+- Perfiles con avatar de iniciales, bio, habilidades y LinkedIn; email y teléfono solo si la persona quiere (los admins lo ven todo).
 - Solicitudes de alta públicas que aprueba el club, registro de actividad, importación y exportación CSV, gráfico de miembros por universidad y búsqueda inteligente en español ("alguien de la Politécnica que sepa de fintech") que rellena los filtros sin saltarse la privacidad.
 - Pensado como capa base: un solo login y un modelo de permisos reutilizable (rules.mjs) para eventos, solicitudes o cuotas; el panel "Próximos eventos" muestra cómo se enchufaría el calendario.
 - 100 % serverless en eu-north-1 dentro de la capa gratuita, desplegado con un script de AWS CLI en ~2 minutos, con 19 tests unitarios y 85 pruebas de extremo a extremo.
