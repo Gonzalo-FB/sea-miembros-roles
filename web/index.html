@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SEA · Avisos entre clubs</title>
+<link rel="icon" href="sea.svg">
+<style>
+  :root { --accent: #ffb224; --accent-ink: #1a1200; --ink: #0a1324; --navy: #081a36; --text: #1c2738; --muted: #5a6577; --line: #e3e7ee; --bg: #f6f7fb; --card: #fff; --r: 18px; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text); background: var(--bg); line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+  .top { background: radial-gradient(900px 400px at 85% -20%, #1d4fbf 0%, transparent 60%), linear-gradient(160deg, var(--navy), var(--ink)); color: #fff; padding: 18px 0 64px; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+  .nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-weight: 800; }
+  .brand img { width: 32px; height: 32px; background: #fff; border-radius: 9px; padding: 4px; }
+  .nav a.lnk { color: #dbe4f5; text-decoration: none; font-size: .92rem; }
+  .eyebrow { display: inline-block; font-size: .76rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin: 42px 0 10px; }
+  h1 { font-size: clamp(2rem, 5vw, 3.2rem); letter-spacing: -.03em; line-height: 1.05; margin: 0 0 10px; }
+  .top p { color: #c9d4e8; margin: 0; max-width: 56ch; }
+  main { margin-top: -36px; padding-bottom: 60px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 22px; box-shadow: 0 20px 50px -30px rgba(10,19,36,.35); }
+  label { display: block; font-size: .85rem; font-weight: 600; margin: 12px 0 6px; }
+  input, select, textarea { font: inherit; width: 100%; padding: 11px 12px; border: 1px solid #d6dce5; border-radius: 10px; background: #fff; color: var(--text); }
+  textarea { min-height: 96px; resize: vertical; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 0; font: inherit; font-weight: 700; cursor: pointer; transition: transform .15s; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn-accent { background: var(--accent); color: var(--accent-ink); }
+  .btn-ghost { background: transparent; border: 1.5px solid var(--line); color: var(--text); }
+  .row { display: grid; gap: 12px; } @media (min-width: 700px) { .row.two { grid-template-columns: 1fr 1fr; } .row.three { grid-template-columns: 1fr 1fr auto; align-items: end; } }
+  .err { color: #c0352b; font-size: .9rem; min-height: 1.2em; margin: 8px 0 0; }
+  .muted { color: var(--muted); }
+  .hidden { display: none !important; }
+  .who { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .pill { display: inline-block; font-size: .78rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #eef1f5; color: #3c4757; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 22px 0 14px; }
+  .chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 14px; font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; color: var(--text); }
+  .chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .feed { display: grid; gap: 12px; }
+  .aviso { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 20px 22px; position: relative; animation: rise .45s ease both; }
+  .aviso.pinned { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,178,36,.18); }
+  .aviso h3 { margin: 6px 0 6px; color: var(--ink); font-size: 1.12rem; }
+  .aviso p { margin: 0; white-space: pre-line; }
+  .meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: .8rem; color: var(--muted); }
+  .cat { font-weight: 700; padding: 3px 9px; border-radius: 999px; font-size: .74rem; }
+  .cat-General { background: #eef3ff; color: #1d4fbf; } .cat-Evento { background: #fff6e5; color: #8a5300; } .cat-Colaboración { background: #e8f7ee; color: #187a43; } .cat-Urgente { background: #fdecea; color: #c0352b; }
+  .del { position: absolute; top: 14px; right: 14px; border: 0; background: none; color: var(--muted); cursor: pointer; font-size: .85rem; }
+  .del:hover { color: #c0352b; }
+  @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .aviso { animation: none; } }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="wrap">
+    <div class="nav">
+      <a class="brand" href="https://main.d2c82kxv92n57l.amplifyapp.com"><img src="sea.svg" alt="">SEA</a>
+      <div><a class="lnk" href="https://main.d182bmt62o12et.amplifyapp.com/#directorio">Directorio de miembros</a></div>
+    </div>
+    <span class="eyebrow">Comunicación entre clubs</span>
+    <h1>Avisos</h1>
+    <p>Anuncios de la SEA y de cada club: para tu club o para todos. Entra con tu cuenta de la plataforma de miembros.</p>
+  </div>
+</div>
+
+<main class="wrap">
+  <!-- Login -->
+  <section class="card" id="loginView" style="max-width:460px">
+    <h2 style="margin:0 0 4px">Entrar</h2>
+    <p class="muted" style="margin:0">Mismo email y contraseña que el directorio de miembros.</p>
+    <form id="loginForm">
+      <label for="email">Email</label><input id="email" type="email" autocomplete="username" required>
+      <label for="password">Contraseña</label><input id="password" type="password" autocomplete="current-password" required>
+      <p class="err" id="loginErr" role="alert"></p>
+      <button class="btn btn-accent" type="submit">Entrar</button>
+    </form>
+  </section>
+
+  <!-- Board -->
+  <section id="boardView" class="hidden">
+    <div class="card">
+      <div class="who"><div><b id="whoName"></b> <span class="pill" id="whoRole"></span></div><button class="btn btn-ghost" id="logout" type="button">Salir</button></div>
+      <form id="postForm" class="hidden" aria-label="Publicar aviso">
+        <h2 style="margin:0">Publicar un aviso</h2>
+        <div class="row two">
+          <div><label for="title">Título</label><input id="title" maxlength="120" required></div>
+          <div class="row two">
+            <div><label for="to">Para</label><select id="to"></select></div>
+            <div><label for="category">Tipo</label><select id="category"></select></div>
+          </div>
+        </div>
+        <label for="body">Mensaje</label><textarea id="body" maxlength="1500" required></textarea>
+        <label id="pinWrap" class="hidden" style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="pinned" style="width:auto"> Fijar arriba (solo SEA)</label>
+        <p class="err" id="postErr" role="alert"></p>
+        <button class="btn btn-accent" type="submit">Publicar</button>
+      </form>
+      <p class="muted hidden" id="readOnly" style="margin:0">Puedes leer los avisos de tu club y los de toda la SEA. Solo los administradores de club publican.</p>
+    </div>
+    <div class="chips" id="filters" role="group" aria-label="Filtrar avisos"></div>
+    <div class="feed" id="feed" aria-live="polite"></div>
+  </section>
+</main>
+
+<script>
+const API = "https://qson876pal.execute-api.eu-north-1.amazonaws.com";
+const CLIENT_ID = "h01ic68qsi2tb1b5dmjuu32bf", REGION = "eu-north-1";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ROLE = { "sea-admin": "Admin SEA", "club-admin": "Admin de club", moderator: "Moderador", member: "Miembro" };
+let token = sessionStorage.getItem("idToken"), data = null, filter = "all";
+
+async function login(email, password) {
+  const res = await fetch(`https://cognito-idp.${REGION}.amazonaws.com/`, { method: "POST",
+    headers: { "Content-Type": "application/x-amz-json-1.1", "X-Amz-Target": "AWSCognitoIdentityProviderService.InitiateAuth" },
+    body: JSON.stringify({ AuthFlow: "USER_PASSWORD_AUTH", ClientId: CLIENT_ID, AuthParameters: { USERNAME: email, PASSWORD: password } }) });
+  const d = await res.json();
+  if (!res.ok) throw new Error(/NotAuthorized|UserNotFound/.test(d.__type || "") ? "Email o contraseña incorrectos." : (d.message || "No se pudo iniciar sesión"));
+  if (!d.AuthenticationResult) throw new Error("Primero entra en el directorio de miembros para crear tu contraseña.");
+  return d.AuthenticationResult.IdToken;
+}
+async function api(method, path, body) {
+  const res = await fetch(API + path, { method, headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  if (res.status === 401) { logout(); throw new Error("Tu sesión ha caducado"); }
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(d.error || "Error");
+  return d;
+}
+function logout() { sessionStorage.removeItem("idToken"); token = null; $("boardView").classList.add("hidden"); $("loginView").classList.remove("hidden"); }
+
+const label = (to) => to === "ALL" ? "Todos los clubs" : to;
+const when = (iso) => new Date(iso).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+function draw() {
+  const me = data.me;
+  const F = [["all", "Todos"], ["ALL", "Para todos los clubs"], ...(me.club ? [["club", "Mi club (" + me.club + ")"]] : []), ...data.categories.map(c => ["cat:" + c, c])];
+  $("filters").innerHTML = F.map(([k, t]) => `<button class="chip" type="button" data-f="${esc(k)}" aria-pressed="${k === filter}">${esc(t)}</button>`).join("");
+  const list = data.avisos.filter(a => filter === "all" || (filter === "ALL" && a.to === "ALL") || (filter === "club" && a.to === me.club) || (filter.startsWith("cat:") && a.category === filter.slice(4)));
+  $("feed").innerHTML = list.map(a => `<article class="aviso${a.pinned ? " pinned" : ""}">
+    <div class="meta"><span class="cat cat-${esc(a.category)}">${esc(a.category)}</span>${a.pinned ? "<b>📌 Fijado</b>" : ""}<span>De <b>${esc(a.fromClub)}</b> para <b>${esc(label(a.to))}</b></span><span>· ${esc(when(a.createdAt))}</span></div>
+    <h3>${esc(a.title)}</h3><p>${esc(a.body)}</p>
+    ${me.role === "sea-admin" || (me.role === "club-admin" && a.author === me.email) ? `<button class="del" type="button" data-del="${esc(a.id)}" aria-label="Borrar aviso ${esc(a.title)}">Borrar</button>` : ""}
+  </article>`).join("") || `<p class="muted">No hay avisos con este filtro.</p>`;
+}
+async function load() {
+  data = await api("GET", "/avisos");
+  const me = data.me;
+  $("whoName").textContent = me.email; $("whoRole").textContent = ROLE[me.role] + (me.club ? " · " + me.club : "");
+  $("postForm").classList.toggle("hidden", !data.canPost); $("readOnly").classList.toggle("hidden", data.canPost);
+  $("pinWrap").classList.toggle("hidden", me.role !== "sea-admin");
+  const targets = me.role === "sea-admin" ? ["ALL", ...data.clubs] : ["ALL", me.club];
+  $("to").innerHTML = targets.map(t => `<option value="${esc(t)}">${esc(label(t))}</option>`).join("");
+  $("category").innerHTML = data.categories.map(c => `<option>${esc(c)}</option>`).join("");
+  $("loginView").classList.add("hidden"); $("boardView").classList.remove("hidden");
+  draw();
+}
+
+$("loginForm").onsubmit = async (e) => { e.preventDefault(); $("loginErr").textContent = "";
+  try { token = await login($("email").value.trim(), $("password").value); sessionStorage.setItem("idToken", token); $("password").value = ""; await load(); }
+  catch (err) { $("loginErr").textContent = err.message; } };
+$("logout").onclick = logout;
+$("filters").onclick = (e) => { const b = e.target.closest("[data-f]"); if (b) { filter = b.dataset.f; draw(); } };
+$("feed").onclick = async (e) => { const b = e.target.closest("[data-del]"); if (!b || !confirm("¿Borrar este aviso?")) return;
+  try { await api("DELETE", "/avisos/" + encodeURIComponent(b.dataset.del)); await load(); } catch (err) { alert(err.message); } };
+$("postForm").onsubmit = async (e) => { e.preventDefault(); $("postErr").textContent = "";
+  try { await api("POST", "/avisos", { title: $("title").value, body: $("body").value, to: $("to").value, category: $("category").value, pinned: $("pinned").checked });
+    $("title").value = ""; $("body").value = ""; $("pinned").checked = false; filter = "all"; await load(); }
+  catch (err) { $("postErr").textContent = err.message; } };
+if (token) load().catch(() => logout());
+</script>
+</body>
+</html>
