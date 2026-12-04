@@ -28,6 +28,7 @@ Directorio de miembros con roles para la SEA: la capa base sobre la que se conec
 - Perfiles con avatar de iniciales, bio, habilidades y LinkedIn; email y teléfono solo si la persona quiere (los admins lo ven todo).
 - Solicitudes de alta públicas que aprueba el club, registro de actividad, importación y exportación CSV, gráfico de miembros por universidad y búsqueda inteligente en español ("alguien de la Politécnica que sepa de fintech") que rellena los filtros sin saltarse la privacidad.
 - Calendario por club (vista mensual): admins y moderadores añaden y borran eventos de su club; cada evento se puede añadir a Google Calendar o descargar como .ics.
+- Panel de cuotas (módulo 5): importe, fecha límite y estado (pagado, pendiente, vencido) por miembro, totales y % cobrado, exportación CSV. El miembro paga su cuota con un checkout simulado (tarjeta o Bizum, modo demo, sin datos de tarjeta) y recibe un recibo; el pago se guarda en DynamoDB y en el registro de actividad, y el admin del club lo ve al instante.
 - Página pública de la SEA (clubs, próximos eventos, cómo unirse) y página de Solicitudes conectada al flujo de altas, con menú de navegación.
 - Pensado como capa base: un solo login y un modelo de permisos reutilizable (rules.mjs) para eventos, solicitudes o cuotas; el panel "Próximos eventos" muestra cómo se enchufaría el calendario.
 - 100 % serverless en eu-north-1 dentro de la capa gratuita, desplegado con un script de AWS CLI en ~2 minutos, con 24 tests unitarios y ~100 pruebas de extremo a extremo.
@@ -42,4 +43,5 @@ Directorio de miembros con roles para la SEA: la capa base sobre la que se conec
 4. Log in as **Admin de club UC3M**, open **Solicitudes**, click **Aprobar y dar acceso** on Laura, then **Probar ahora**:
    she logs in and chooses her password.
 5. As the moderator, add an event in the calendar and click "Google" to show it opens pre-filled in Google Calendar.
-6. Close: "Es la capa base: el resto de módulos usan el mismo login y los mismos roles."
+6. Cuotas (preview https://cuotas.d182bmt62o12et.amplifyapp.com/cuotas.html): as a member, click "Pagar cuota" → Pagar → show the receipt. Then as Admin de club: the fee is "Pagado", "Ver recibo", and the line in "Actividad de pagos".
+7. Close: "Es la capa base: el resto de módulos usan el mismo login y los mismos roles."
