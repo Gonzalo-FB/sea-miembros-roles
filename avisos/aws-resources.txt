@@ -1,0 +1,7 @@
+# Avisos (module 6) AWS resources, created 2026-12-04 by Claude, Gonzalo approved
+dynamodb table sea-avisos
+iam role sea-avisos-lambda-role (basic logs + only sea-avisos table)
+lambda sea-avisos-api
+API_ID=qson876pal
+API_URL=https://qson876pal.execute-api.eu-north-1.amazonaws.com
+amplify app sea-avisos-preview APP_ID=d21t1p7o2f0jda
