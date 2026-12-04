@@ -199,6 +199,18 @@
   .smart-icon { color: var(--blue-500); font-size: 1.1rem; }
   .understood { font-size: .86rem; color: var(--muted); margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .understood .tag { background: var(--navy-800); color: #fff; border-radius: 999px; padding: 2px 10px; font-weight: 600; font-size: .78rem; }
+  .cal-nav { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 6px; }
+  .cal-nav b { color: var(--ink); }
+  .cal-nav .link { font-size: 1.2rem; padding: 2px 10px; }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+  .cal-h { font-size: .7rem; font-weight: 700; color: var(--muted); padding: 4px 0; }
+  .cal-d { position: relative; padding: 7px 0; border: 1px solid transparent; border-radius: 9px; background: none; font-size: .86rem; font-weight: 500; }
+  .cal-d:hover { background: var(--blue-50); border-color: transparent; }
+  .cal-d.today { border-color: var(--blue-500); color: var(--blue-600); font-weight: 700; }
+  .cal-d.has { background: var(--blue-50); color: var(--navy-800); font-weight: 700; }
+  .cal-d.sel { background: var(--navy-800); color: #fff; }
+  .cal-d i { position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); min-width: 5px; height: 5px; border-radius: 99px; background: var(--amber-500); font-style: normal; font-size: .55rem; line-height: 5px; color: transparent; }
+  .events li .link.danger { align-self: center; }
   footer { color: var(--muted); font-size: .8rem; text-align: center; padding: 0 0 30px; }
   body.signed-out footer { display: none; }
 
@@ -302,8 +314,16 @@
     <div class="grid2">
       <div class="card profile"><div class="card-head"><div class="eyebrow">Mi perfil</div><button class="link" id="editMyProfile" type="button">Editar mi perfil</button></div>
         <div class="me-row"><span id="myAvatar"></span><dl id="profile"></dl></div><p class="bio" id="myBio"></p><div class="skills" id="mySkills"></div></div>
-      <div class="card events"><div class="eyebrow">Próximos eventos de tu club</div><ul id="events"></ul>
-        <p class="fine">Datos de ejemplo. Aquí se conectará el módulo «Calendario compartido» usando el mismo login y el mismo club.</p></div>
+      <div class="card events">
+        <div class="card-head"><div class="eyebrow" id="calTitle">Calendario de tu club</div>
+          <button class="link hidden" id="addEventBtn" type="button">+ Añadir evento</button></div>
+        <div class="cal-nav"><button type="button" class="link" id="calPrev" aria-label="Mes anterior">‹</button>
+          <b id="calMonth"></b><button type="button" class="link" id="calNext" aria-label="Mes siguiente">›</button></div>
+        <div class="cal" id="calGrid" role="grid"></div>
+        <div class="eyebrow" id="calListTitle" style="margin-top:14px">Próximos eventos</div>
+        <ul id="events"></ul>
+        <p class="err" id="calErr" role="alert"></p>
+      </div>
     </div>
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" data-tab="members" aria-selected="true">Directorio</button>
@@ -386,6 +406,19 @@
     <label class="check"><input type="checkbox" id="pfShowPhone"> Mostrar mi teléfono a los demás miembros</label>
     <p id="pfErr" class="err" role="alert"></p>
     <div class="row"><button type="button" id="pfCancel">Cancelar</button><button class="primary" id="pfSave">Guardar</button></div>
+  </form>
+</dialog>
+
+<dialog id="eventDlg">
+  <form id="eventForm">
+    <h3>Añadir evento</h3>
+    <label for="evTitle">Título *</label><input id="evTitle" required maxlength="100" placeholder="Pitch night, taller, networking...">
+    <label for="evDate">Fecha *</label><input id="evDate" type="date" required>
+    <label for="evTime">Hora</label><input id="evTime" type="time">
+    <label for="evPlace">Lugar</label><input id="evPlace" maxlength="100" placeholder="Campus, aula o ciudad">
+    <label for="evClub">Club</label><select id="evClub"></select>
+    <p id="evErr" class="err" role="alert"></p>
+    <div class="row"><button type="button" id="evCancel">Cancelar</button><button class="primary" id="evSave">Guardar</button></div>
   </form>
 </dialog>
 
@@ -707,19 +740,73 @@ $("myProfForm").onsubmit = async (e) => {
   } catch (err) { $("pfErr").textContent = err.message; }
   $("pfSave").disabled = false;
 };
+// ---------- Club calendar (events API; admins and moderators of a club add and delete its events) ----------
+const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+let events = [], calMonth = null, calDay = null;
+const ymd = (d) => d.toISOString().slice(0, 10);
 async function loadEvents() {
-  try {
-    const all = await (await fetch("events.json", { cache: "no-store" })).json();
-    const today = new Date().toISOString().slice(0, 10);
-    const mine = all.filter(e => e.date >= today && (me.role === "sea-admin" || e.club === me.club || e.club === "SEA"))
-      .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
-    const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-    $("events").innerHTML = mine.map(e => {
-      const [y, mo, d] = e.date.split("-");
-      return `<li><div class="date"><b>${+d}</b>${MONTHS[+mo - 1]}</div><div><b>${esc(e.title)}</b><br><span class="muted" style="font-size:.85rem">${esc(e.club)} · ${esc(e.place)}</span></div></li>`;
-    }).join("") || `<li class="muted">No hay eventos próximos.</li>`;
-  } catch { $("events").innerHTML = `<li class="muted">Eventos no disponibles.</li>`; }
+  $("calErr").textContent = "";
+  const canAdd = ["sea-admin", "club-admin", "moderator"].includes(me.role);
+  $("addEventBtn").classList.toggle("hidden", !canAdd);
+  $("calTitle").textContent = me.role === "sea-admin" ? "Calendario de la SEA" : "Calendario de " + me.club;
+  if (!calMonth) { const t = new Date(); calMonth = new Date(Date.UTC(t.getFullYear(), t.getMonth(), 1)); }
+  try { events = await api("GET", "/events"); } catch (e) { events = []; $("calErr").textContent = e.message; }
+  renderCalendar();
 }
+function renderCalendar() {
+  const y = calMonth.getUTCFullYear(), m = calMonth.getUTCMonth();
+  $("calMonth").textContent = MONTHS[m].charAt(0).toUpperCase() + MONTHS[m].slice(1) + " " + y;
+  const first = new Date(Date.UTC(y, m, 1)), days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  const lead = (first.getUTCDay() + 6) % 7; // weeks start on Monday
+  const today = ymd(new Date());
+  const byDay = {};
+  for (const e of events) (byDay[e.date] ||= []).push(e);
+  let html = ["L", "M", "X", "J", "V", "S", "D"].map(d => `<span class="cal-h">${d}</span>`).join("");
+  html += "<span></span>".repeat(lead);
+  for (let d = 1; d <= days; d++) {
+    const key = ymd(new Date(Date.UTC(y, m, d))), n = (byDay[key] || []).length;
+    html += `<button type="button" class="cal-d${key === today ? " today" : ""}${key === calDay ? " sel" : ""}${n ? " has" : ""}" data-day="${key}"
+      aria-label="${d} de ${MONTHS[m]}${n ? `, ${n} evento${n > 1 ? "s" : ""}` : ""}">${d}${n ? `<i>${n > 1 ? n : ""}</i>` : ""}</button>`;
+  }
+  $("calGrid").innerHTML = html;
+  const list = calDay ? (byDay[calDay] || []) : events.filter(e => e.date >= today).slice(0, 4);
+  $("calListTitle").textContent = calDay ? "Eventos del " + +calDay.slice(8) + " de " + MONTHS[+calDay.slice(5, 7) - 1] : "Próximos eventos";
+  const SHORT = MONTHS.map(x => x.slice(0, 3));
+  $("events").innerHTML = list.map(e => {
+    const [, mo, d] = e.date.split("-");
+    return `<li><div class="date"><b>${+d}</b>${SHORT[+mo - 1]}</div><div style="flex:1"><b>${esc(e.title)}</b><br>
+      <span class="muted" style="font-size:.85rem">${esc(e.club)}${e.time ? " · " + esc(e.time) : ""}${e.place ? " · " + esc(e.place) : ""}</span></div>
+      ${e.canDelete ? `<button class="link danger" data-del-event="${esc(e.id)}" aria-label="Borrar ${esc(e.title)}">Borrar</button>` : ""}</li>`;
+  }).join("") || `<li class="muted">${calDay ? "No hay eventos este día." : "No hay eventos próximos."}</li>`;
+}
+$("calPrev").onclick = () => { calMonth = new Date(Date.UTC(calMonth.getUTCFullYear(), calMonth.getUTCMonth() - 1, 1)); calDay = null; renderCalendar(); };
+$("calNext").onclick = () => { calMonth = new Date(Date.UTC(calMonth.getUTCFullYear(), calMonth.getUTCMonth() + 1, 1)); calDay = null; renderCalendar(); };
+$("calGrid").onclick = (e) => { const b = e.target.closest("[data-day]"); if (b) { calDay = calDay === b.dataset.day ? null : b.dataset.day; renderCalendar(); } };
+$("events").onclick = (e) => {
+  const id = e.target.dataset?.delEvent; if (!id) return;
+  const ev = events.find(x => x.id === id);
+  confirmBox("¿Borrar evento?", `«${ev.title}» (${ev.date}) se borrará del calendario de ${ev.club}.`, "Borrar",
+    async () => { await api("DELETE", "/events/" + encodeURIComponent(id)); toast("Evento borrado"); await loadEvents(); });
+};
+$("addEventBtn").onclick = () => {
+  $("evErr").textContent = ""; $("eventForm").reset();
+  $("evDate").value = calDay || ymd(new Date());
+  const sea = me.role === "sea-admin";
+  $("evClub").innerHTML = (sea ? ["SEA", ...me.clubs] : [me.club]).map(c => `<option>${esc(c)}</option>`).join("");
+  $("evClub").disabled = !sea;
+  $("eventDlg").showModal(); $("evTitle").focus();
+};
+$("evCancel").onclick = () => $("eventDlg").close();
+$("eventForm").onsubmit = async (e) => {
+  e.preventDefault(); $("evSave").disabled = true;
+  try {
+    const ev = await api("POST", "/events", { title: $("evTitle").value, date: $("evDate").value, time: $("evTime").value, place: $("evPlace").value, club: $("evClub").value });
+    $("eventDlg").close(); toast("Evento añadido");
+    calDay = ev.date; calMonth = new Date(Date.UTC(+ev.date.slice(0, 4), +ev.date.slice(5, 7) - 1, 1));
+    await loadEvents();
+  } catch (err) { $("evErr").textContent = err.message; }
+  $("evSave").disabled = false;
+};
 
 // ---------- Tabs ----------
 function showTab(name) {

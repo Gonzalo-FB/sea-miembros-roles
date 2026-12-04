@@ -31,7 +31,7 @@ if aws iam get-role --role-name "$ROLE" >/dev/null 2>&1; then
 fi
 for id in $(aws cognito-idp list-user-pools --max-results 60 --query "UserPools[?Name=='$POOL'].Id" --output text); do
   aws cognito-idp delete-user-pool --user-pool-id "$id" && gone "user pool $POOL ($id) with its users and groups"; done
-for t in "$TABLE" "$P-requests" "$P-audit"; do
+for t in "$TABLE" "$P-requests" "$P-audit" "$P-events"; do
   if aws dynamodb delete-table --table-name "$t" >/dev/null 2>&1; then
     echo "  waiting for table $t to finish deleting..."
     aws dynamodb wait table-not-exists --table-name "$t" && gone "table $t"
@@ -46,7 +46,7 @@ aws lambda get-function --function-name "$FN" >/dev/null 2>&1 && left+=" lambda"
 [[ -n "$(aws logs describe-log-groups --log-group-name-prefix "/aws/lambda/$FN" --query 'logGroups[].logGroupName' --output text)" ]] && left+=" log-group"
 aws iam get-role --role-name "$ROLE" >/dev/null 2>&1 && left+=" iam-role"
 [[ -n "$(aws cognito-idp list-user-pools --max-results 60 --query "UserPools[?Name=='$POOL'].Id" --output text)" ]] && left+=" user-pool"
-for t in "$TABLE" "$P-requests" "$P-audit"; do aws dynamodb describe-table --table-name "$t" >/dev/null 2>&1 && left+=" table:$t"; done
+for t in "$TABLE" "$P-requests" "$P-audit" "$P-events"; do aws dynamodb describe-table --table-name "$t" >/dev/null 2>&1 && left+=" table:$t"; done
 rm -f state.env test-users.txt lambda.zip web.zip lambda-err.txt web/config.js
 if [[ -n "$left" ]]; then echo "  STILL THERE:$left  (run ./teardown.sh again)"; exit 1; fi
 echo "  Nothing named $P-... left. Done at $(date +%H:%M:%S)."

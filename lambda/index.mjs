@@ -12,6 +12,7 @@ import { randomUUID, randomInt } from "node:crypto";
 import {
   ROLES, DEFAULT_CLUBS, callerFromClaims, canManage, canReviewClub, visibleMember,
   cleanMember, cleanJoinRequest, cleanProfile, editProblem, normaliseRole, parseCsv,
+  visibleEvent, canManageEvents, cleanEvent,
 } from "./rules.mjs";
 
 const db = DynamoDBDocumentClient.from(new DynamoDBClient({}));
@@ -19,6 +20,7 @@ const idp = new CognitoIdentityProviderClient({});
 const TABLE = process.env.TABLE_NAME;
 const REQUESTS = process.env.REQUESTS_TABLE;
 const AUDIT = process.env.AUDIT_TABLE;
+const EVENTS = process.env.EVENTS_TABLE;
 const POOL_ID = process.env.USER_POOL_ID;
 const DEMO_MODE = process.env.DEMO_MODE === "1"; // no invitation emails: temporary password is returned instead
 const CLUBS = process.env.CLUBS ? process.env.CLUBS.split(",") : DEFAULT_CLUBS;
@@ -250,6 +252,32 @@ export const handler = async (event) => {
         const body = parse(event) || {};
         const result = body.giveAccess ? await giveAccess(me, item) : item;
         return reply(200, { status: "approved", member: result });
+      }
+
+      // ---------- Club calendar ----------
+      case "GET /events": {
+        const items = (await scanAll(EVENTS)).filter((e) => visibleEvent(me, e));
+        items.sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
+        return reply(200, items.map((e) => ({ ...e, canDelete: canManageEvents(me, e.club) })));
+      }
+      case "POST /events": {
+        const body = parse(event);
+        if (!body) return reply(400, { error: "Petición no válida" });
+        if (!["sea-admin", "club-admin", "moderator"].includes(me.role)) return reply(403, { error: "No tienes permiso para crear eventos" });
+        const { values, error } = cleanEvent(body, me, CLUBS);
+        if (error) return reply(400, { error });
+        const item = { id: randomUUID(), ...values, createdAt: stamp(), createdBy: me.email };
+        await put(EVENTS, item);
+        await audit(me, "event.create", { name: item.title, club: item.club }, { date: item.date });
+        return reply(201, { ...item, canDelete: true });
+      }
+      case "DELETE /events/{id}": {
+        const ev = await getItem(EVENTS, id);
+        if (!ev) return reply(404, { error: "Evento no encontrado" });
+        if (!canManageEvents(me, ev.club)) return reply(403, { error: "No puedes borrar eventos de este club" });
+        await db.send(new DeleteCommand({ TableName: EVENTS, Key: { id } }));
+        await audit(me, "event.delete", { name: ev.title, club: ev.club }, { date: ev.date });
+        return reply(200, { deleted: id });
       }
 
       // ---------- Activity log ----------

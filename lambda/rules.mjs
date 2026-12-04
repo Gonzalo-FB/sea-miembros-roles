@@ -142,3 +142,37 @@ export function parseCsv(text) {
 
 const ROLE_ALIASES = { "admin sea": "sea-admin", "admin de club": "club-admin", "moderador": "moderator", "miembro": "member" };
 export const normaliseRole = (r) => ROLE_ALIASES[String(r || "").toLowerCase()] || r;
+
+// ---------- Club calendar ----------
+// Everyone sees their own club's events and SEA-wide events (club "SEA"); SEA admins see every club.
+export function visibleEvent(me, ev) {
+  return me?.role === "sea-admin" || ev.club === "SEA" || ev.club === me?.club;
+}
+
+// Who may add or delete events for a club: SEA admins (any club, or "SEA"), and that club's admins and moderators.
+export function canManageEvents(me, club) {
+  if (me?.role === "sea-admin") return true;
+  return (me?.role === "club-admin" || me?.role === "moderator") && club === me.club;
+}
+
+const isRealDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d + "T00:00:00Z"))
+  && new Date(d + "T00:00:00Z").toISOString().slice(0, 10) === d;
+
+// Clean an event. Club admins and moderators always create events for their own club.
+export function cleanEvent(body, me, clubs = DEFAULT_CLUBS) {
+  const v = {
+    title: String(body?.title ?? "").trim().slice(0, 100),
+    date: String(body?.date ?? "").trim(),
+    time: String(body?.time ?? "").trim(),
+    place: String(body?.place ?? "").trim().slice(0, 100),
+    club: String(body?.club ?? "").trim(),
+  };
+  if (!v.title) return { error: "El título es obligatorio" };
+  if (!isRealDate(v.date)) return { error: "La fecha no es válida" };
+  if (v.time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time)) return { error: "La hora no es válida (HH:MM)" };
+  if (me?.role !== "sea-admin") v.club = me?.club || "";
+  else if (!v.club) v.club = "SEA";
+  if (v.club !== "SEA" && !clubs.includes(v.club)) return { error: "Elige un club de la lista" };
+  if (!canManageEvents(me, v.club)) return { error: "No puedes crear eventos para este club" };
+  return { values: v };
+}

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   callerFromClaims, canManage, canAdminClub, canReviewClub, assignableRoles, visibleMember, cleanMember, cleanProfile,
+  visibleEvent, canManageEvents, cleanEvent,
   cleanJoinRequest, editProblem, parseCsv, normaliseRole,
 } from "../lambda/rules.mjs";
 
@@ -120,4 +121,26 @@ test("who can hand out which roles", () => {
   assert.deepEqual(assignableRoles(member), []);
   assert.equal(cleanMember({ name: "A", email: "a@b.es", club: "UC3M", role: "moderator" }, uc3mAdmin).values.role, "moderator");
   assert.ok(canReviewClub(uc3mAdmin, "UC3M") && canReviewClub(sea, "CUNEF") && !canReviewClub(member, "UC3M"));
+});
+
+test("calendar: who sees and who manages events", () => {
+  const ev = (club) => ({ id: "e", club, title: "T", date: "2026-12-10" });
+  assert.ok(visibleEvent(member, ev("UC3M")) && visibleEvent(member, ev("SEA")) && !visibleEvent(member, ev("UPM")));
+  assert.ok(visibleEvent(sea, ev("UPM")));
+  assert.ok(canManageEvents(sea, "UPM") && canManageEvents(sea, "SEA"));
+  assert.ok(canManageEvents(uc3mAdmin, "UC3M") && !canManageEvents(uc3mAdmin, "UPM") && !canManageEvents(uc3mAdmin, "SEA"));
+  assert.ok(canManageEvents(mod, "UC3M") && !canManageEvents(mod, "UPM"));
+  assert.ok(!canManageEvents(member, "UC3M"));
+});
+
+test("calendar: event validation", () => {
+  assert.equal(cleanEvent({ title: "Pitch", date: "2026-12-10", club: "UPM" }, uc3mAdmin).values.club, "UC3M");
+  assert.equal(cleanEvent({ title: "Pitch", date: "2026-12-10" }, sea).values.club, "SEA");
+  assert.equal(cleanEvent({ title: "Pitch", date: "2026-12-10", club: "UPM", time: "18:30" }, sea).values.time, "18:30");
+  assert.ok(cleanEvent({ title: "", date: "2026-12-10" }, sea).error);
+  assert.ok(cleanEvent({ title: "X", date: "2026-02-30" }, sea).error);
+  assert.ok(cleanEvent({ title: "X", date: "10/12/2026" }, sea).error);
+  assert.ok(cleanEvent({ title: "X", date: "2026-12-10", time: "25:00" }, sea).error);
+  assert.ok(cleanEvent({ title: "X", date: "2026-12-10", club: "MIT" }, sea).error);
+  assert.ok(cleanEvent({ title: "X", date: "2026-12-10" }, member).error);
 });

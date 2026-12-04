@@ -143,6 +143,22 @@ check "UPM admin cannot edit a UC3M profile" "$(callc "$UPM" PUT "/members/$MEMI
 check "moderator cannot edit someone else's profile" "$(callc "$MOD" PUT "/members/$MEMID/profile" -d '{"bio":"x"}')" 403
 check "email hidden again after opting out" "$(call "$MEM" PUT /me/profile -d '{"bio":"","skills":"","showEmail":false}' >/dev/null; call "$MOD" GET /members | jq -r '.[]|select(.name=="Miembro UC3M")|.email')" ""
 
+echo "-- club calendar"
+check "member sees only own club and SEA events" "$(call "$MEM" GET /events | jq '[.[]|select(.club!="UC3M" and .club!="SEA")]|length')" 0
+check "member cannot add events" "$(callc "$MEM" POST /events -d '{"title":"X","date":"2027-03-01"}')" 403
+E1=$(call "$MOD" POST /events -d '{"title":"Test evento mod","date":"2027-03-02","time":"18:00","place":"Aula 1","club":"UPM"}')
+check "moderator adds an event, always for own club" "$(echo "$E1" | jq -r .club)" UC3M
+E1ID=$(echo "$E1" | jq -r .id)
+check "member sees the new club event" "$(call "$MEM" GET /events | jq --arg i "$E1ID" '[.[]|select(.id==$i)]|length')" 1
+check "member cannot delete events" "$(callc "$MEM" DELETE "/events/$E1ID")" 403
+check "UPM admin cannot delete a UC3M event" "$(callc "$UPM" DELETE "/events/$E1ID")" 403
+E2ID=$(call "$SEA" POST /events -d '{"title":"Test evento UPM","date":"2027-03-03","club":"UPM"}' | jq -r .id)
+check "SEA admin adds an event for another club" "$([[ ${#E2ID} -eq 36 ]] && echo yes)" yes
+check "UC3M member does not see UPM events" "$(call "$MEM" GET /events | jq --arg i "$E2ID" '[.[]|select(.id==$i)]|length')" 0
+check "bad date refused" "$(callc "$SEA" POST /events -d '{"title":"X","date":"2027-02-30"}')" 400
+check "moderator deletes own club's event" "$(callc "$MOD" DELETE "/events/$E1ID")" 200
+check "UPM admin deletes a UPM event" "$(callc "$UPM" DELETE "/events/$E2ID")" 200
+
 echo "-- CSV import"
 CSV=$'Nombre;Email;Club;Cargo;Rol\n"Ruiz, Ana";csv1.'"$(date +%s)"$'@example.com;UPM;Eventos;Miembro\nSin Email;;UPM;;Miembro\n'
 IMP=$(call "$UPM" POST /members/import -d "$(jq -n --arg c "$CSV" '{csv:$c}')")
@@ -161,7 +177,6 @@ echo "-- browser and website"
 check "CORS pre-check ok" "$(code -X OPTIONS -H 'Origin: https://example.com' -H 'Access-Control-Request-Method: PUT' -H 'Access-Control-Request-Headers: authorization,content-type' "$API_URL/members/x")" 204
 if [[ -n "${APP_ID:-}" ]]; then
   check "website is online" "$(code "https://main.$APP_ID.amplifyapp.com/")" 200
-  check "events data is published" "$(curl -s "https://main.$APP_ID.amplifyapp.com/events.json" | jq length)" 9
   check "smart search module served as JavaScript" "$(curl -sI "https://main.$APP_ID.amplifyapp.com/smartsearch.mjs" | grep -ci 'content-type: .*javascript')" 1
   check "website has config" "$(curl -s "https://main.$APP_ID.amplifyapp.com/config.js" | grep -c "$CLIENT_ID")" 1
 fi

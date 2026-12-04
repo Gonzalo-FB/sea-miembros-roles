@@ -26,9 +26,9 @@ MODE="${1:-all}"
 
 TABLE="$P-members"; POOL="$P-members-pool"; CLIENT="$P-web"; ROLE="$P-members-lambda-role"
 FN="$P-members-api"; API="$P-members-api"; APP="$P-members-web"; STATE=state.env
-REQ_TABLE="$P-requests"; AUDIT_TABLE="$P-audit"
+REQ_TABLE="$P-requests"; AUDIT_TABLE="$P-audit"; EVENTS_TABLE="$P-events"
 
-lambda_env() { printf '{"Variables":{"TABLE_NAME":"%s","REQUESTS_TABLE":"%s","AUDIT_TABLE":"%s","USER_POOL_ID":"%s","DEMO_MODE":"%s","CLUBS":"%s"}}' "$TABLE" "$REQ_TABLE" "$AUDIT_TABLE" "$1" "$DEMO_MODE" "$CLUBS"; }
+lambda_env() { printf '{"Variables":{"TABLE_NAME":"%s","REQUESTS_TABLE":"%s","AUDIT_TABLE":"%s","EVENTS_TABLE":"%s","USER_POOL_ID":"%s","DEMO_MODE":"%s","CLUBS":"%s"}}' "$TABLE" "$REQ_TABLE" "$AUDIT_TABLE" "$EVENTS_TABLE" "$1" "$DEMO_MODE" "$CLUBS"; }
 step() { echo; echo "== $(date +%H:%M:%S) $*"; }
 die()  { echo; echo "STOPPED: $*" >&2; exit 1; }
 save() { echo "$1=\"$2\"" >> "$STATE"; }
@@ -52,7 +52,7 @@ echo "  OK: $ARN"
 AUTH_ROUTES=("GET /me" "GET /members" "POST /members" "PUT /members/{id}" "DELETE /members/{id}"
   "POST /members/{id}/access" "DELETE /members/{id}/access" "POST /members/import"
   "GET /join-requests" "POST /join-requests/{id}/approve" "POST /join-requests/{id}/reject" "GET /audit"
-  "PUT /me/profile" "PUT /members/{id}/profile")
+  "PUT /me/profile" "PUT /members/{id}/profile" "GET /events" "POST /events" "DELETE /events/{id}")
 PUBLIC_ROUTES=("POST /join-requests" "GET /public/clubs")   # no login: ask to join, clubs for that form
 
 write_policy() { # $1 = ARN of the members table, $2 = user pool id
@@ -62,7 +62,7 @@ write_policy() { # $1 = ARN of the members table, $2 = user pool id
    {\"Effect\":\"Allow\",\"Action\":[\"logs:CreateLogGroup\",\"logs:CreateLogStream\",\"logs:PutLogEvents\"],
     \"Resource\":\"arn:aws:logs:$AWS_REGION:$ACCOUNT:log-group:/aws/lambda/$FN:*\"},
    {\"Effect\":\"Allow\",\"Action\":[\"dynamodb:Scan\",\"dynamodb:GetItem\",\"dynamodb:PutItem\",\"dynamodb:DeleteItem\"],
-    \"Resource\":[\"$1\",\"$base/$REQ_TABLE\",\"$base/$AUDIT_TABLE\"]},
+    \"Resource\":[\"$1\",\"$base/$REQ_TABLE\",\"$base/$AUDIT_TABLE\",\"$base/$EVENTS_TABLE\"]},
    {\"Effect\":\"Allow\",\"Action\":[\"cognito-idp:AdminCreateUser\",\"cognito-idp:AdminAddUserToGroup\",\"cognito-idp:AdminRemoveUserFromGroup\",\"cognito-idp:AdminUpdateUserAttributes\",\"cognito-idp:AdminDeleteUser\"],
     \"Resource\":\"arn:aws:cognito-idp:$AWS_REGION:$ACCOUNT:userpool/$2\"}]}"
 }
@@ -145,6 +145,17 @@ nicolas.prieto@example.com|Eventos y comunidad.|Eventos,Comunidad|false
 PROFILES
 }
 
+# Made-up demo events (from demo/events.json), only if the calendar is still empty.
+seed_events() {
+  local n
+  n=$(aws dynamodb scan --table-name "$EVENTS_TABLE" --select COUNT --query Count --output text)
+  [[ "$n" != 0 ]] && return 0
+  jq -c '.[]' demo/events.json | while read -r ev; do
+    aws dynamodb put-item --table-name "$EVENTS_TABLE" --item "$(jq -c --arg id "$(uuidgen | tr A-Z a-z)" \
+      '{id:{S:$id},club:{S:.club},title:{S:.title},date:{S:.date},time:{S:(.time // "")},place:{S:.place},createdBy:{S:"deploy.sh"},createdAt:{S:(now|todate)}}' <<<"$ev")"
+  done
+}
+
 # ---------- update-only modes ----------
 publish_web() {
   # shellcheck disable=SC1090
@@ -180,7 +191,7 @@ if [[ "$MODE" == upgrade ]]; then
   [[ -f "$STATE" ]] || die "nothing deployed yet: run ./deploy.sh first"
   source "$STATE"
   step "Adding any missing tables"
-  for t in "$REQ_TABLE" "$AUDIT_TABLE"; do
+  for t in "$REQ_TABLE" "$AUDIT_TABLE" "$EVENTS_TABLE"; do
     aws dynamodb describe-table --table-name "$t" >/dev/null 2>&1 && { echo "  $t already there"; continue; }
     aws dynamodb create-table --table-name "$t" --attribute-definitions AttributeName=id,AttributeType=S \
       --key-schema AttributeName=id,KeyType=HASH --billing-mode PAY_PER_REQUEST --tags Key=Project,Value="$P" >/dev/null
@@ -189,7 +200,7 @@ if [[ "$MODE" == upgrade ]]; then
   step "Making sure every role exists (adds Moderador if missing) and a moderator test login"
   ensure_groups
   grep -q "^moderator " test-users.txt 2>/dev/null || add_test_user moderator moderator UC3M Moderador_UC3M Comunicación
-  [[ "$SEED_DEMO" == 1 ]] && { echo "  filling empty demo profiles"; seed_profiles; }
+  [[ "$SEED_DEMO" == 1 ]] && { echo "  filling empty demo profiles and calendar"; seed_profiles; seed_events; }
   step "Updating the Lambda's permissions"
   write_policy "$(aws dynamodb describe-table --table-name "$TABLE" --query Table.TableArn --output text)" "$POOL_ID"
   sleep 8
@@ -213,7 +224,7 @@ fi
 step "Checking nothing named $P-... exists yet"
 [[ -f "$STATE" ]] && die "state.env exists: something is already deployed. Run ./teardown.sh first."
 clash=""
-for t in "$TABLE" "$REQ_TABLE" "$AUDIT_TABLE"; do aws dynamodb describe-table --table-name "$t" >/dev/null 2>&1 && clash+=" table:$t"; done
+for t in "$TABLE" "$REQ_TABLE" "$AUDIT_TABLE" "$EVENTS_TABLE"; do aws dynamodb describe-table --table-name "$t" >/dev/null 2>&1 && clash+=" table:$t"; done
 aws iam get-role --role-name "$ROLE" >/dev/null 2>&1 && clash+=" iam-role"
 aws lambda get-function --function-name "$FN" >/dev/null 2>&1 && clash+=" lambda"
 [[ -n "$(aws cognito-idp list-user-pools --max-results 60 --query "UserPools[?Name=='$POOL'].Id" --output text)" ]] && clash+=" user-pool"
@@ -228,13 +239,13 @@ save P "$P"; save ACCOUNT "$ACCOUNT"
 
 # ---------- 3. Database ----------
 step "DynamoDB tables $TABLE (members), $REQ_TABLE (join requests), $AUDIT_TABLE (activity log)"
-for t in "$TABLE" "$REQ_TABLE" "$AUDIT_TABLE"; do
+for t in "$TABLE" "$REQ_TABLE" "$AUDIT_TABLE" "$EVENTS_TABLE"; do
   aws dynamodb create-table --table-name "$t" \
     --attribute-definitions AttributeName=id,AttributeType=S --key-schema AttributeName=id,KeyType=HASH \
     --billing-mode PAY_PER_REQUEST --tags Key=Project,Value="$P" >/dev/null
 done
 save TABLE "$TABLE"
-for t in "$TABLE" "$REQ_TABLE" "$AUDIT_TABLE"; do aws dynamodb wait table-exists --table-name "$t"; done
+for t in "$TABLE" "$REQ_TABLE" "$AUDIT_TABLE" "$EVENTS_TABLE"; do aws dynamodb wait table-exists --table-name "$t"; done
 TABLE_ARN=$(aws dynamodb describe-table --table-name "$TABLE" --query Table.TableArn --output text)
 
 # ---------- 4. Login ----------
@@ -280,7 +291,7 @@ alvaro.gil Álvaro_Gil UE Presidencia
 carmen.rubio Carmen_Rubio CUNEF Presidencia
 nicolas.prieto Nicolás_Prieto CUNEF Eventos
 DEMO
-  echo "  adding made-up demo profiles"; seed_profiles
+  echo "  adding made-up demo profiles and calendar events"; seed_profiles; seed_events
   echo "  adding 2 made-up pending join requests"
   for r in "laura.perez|Laura Pérez|UC3M|Me interesa organizar eventos con el club" "tomas.vega|Tomás Vega|UPM|"; do
     IFS='|' read -r slug name club msg <<<"$r"
