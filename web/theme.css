@@ -1,0 +1,29 @@
+/* SEA editorial theme, shared with the public landing page: dark ink, warm paper, SEA red as the only accent.
+   Loaded after each page's own styles, so it only changes colours, fonts and spacing (no logic). */
+:root {
+  --paper: #F6F2EA; --ink: #14181F; --text: #14181F; --muted: #5E6470; --line: #E2DCD0; --bg: #F6F2EA; --card: #FBF8F2;
+  --accent: #FF462E; --accent-d: #E23A23;
+  --serif: "Instrument Serif", Georgia, serif; --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* members app tokens mapped onto the theme */
+  --navy-900: #14181F; --navy-800: #14181F; --navy-700: #262B33; --navy: #14181F;
+  --blue-600: var(--accent-d); --blue-500: var(--accent); --blue: var(--accent); --blue-d: var(--accent-d); --blue-50: #FCEBE7; --focus: var(--accent);
+  --r-sea: #14181F; --r-sea-bg: #E9E4DA; --r-mod: #5E6470; --r-mod-bg: #ECE8E0;
+  --shadow: none; --amber-500: var(--accent); --amber-50: #FCEBE7;
+}
+body { font-family: var(--sans) !important; background: var(--paper); color: var(--ink); }
+input, select, button, textarea { font-family: var(--sans); }
+h1, h2 { font-family: var(--serif); font-weight: 400 !important; letter-spacing: 0 !important; }
+h1 { font-size: 2.3rem; line-height: 1.1; }
+header, .topbar { background: var(--ink) !important; }
+.card, .panel { box-shadow: none !important; border-color: var(--line) !important; background: var(--card); }
+button.primary, .btn-primary { background: var(--accent) !important; border-color: var(--accent) !important; color: #fff !important; box-shadow: none !important; }
+button.primary:hover, .btn-primary:hover { background: var(--accent-d) !important; }
+button, input, select, .pill { border-radius: 8px; }
+button.link { color: var(--accent-d) !important; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* flatten the old blue gradients and glows into the editorial look */
+.hero, .pub-hero { background: var(--ink) !important; }
+.mark { background: var(--accent) !important; }
+.bar .fill { background: var(--ink) !important; }
+.bar[aria-pressed="true"] .fill { background: var(--accent) !important; }
+.smart { background: var(--card) !important; border-color: var(--line) !important; }
