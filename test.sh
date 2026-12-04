@@ -178,6 +178,7 @@ check "CORS pre-check ok" "$(code -X OPTIONS -H 'Origin: https://example.com' -H
 if [[ -n "${APP_ID:-}" ]]; then
   check "website is online" "$(code "https://main.$APP_ID.amplifyapp.com/")" 200
   check "smart search module served as JavaScript" "$(curl -sI "https://main.$APP_ID.amplifyapp.com/smartsearch.mjs" | grep -ci 'content-type: .*javascript')" 1
+  check "calendar links module served as JavaScript" "$(curl -sI "https://main.$APP_ID.amplifyapp.com/calendarlinks.mjs" | grep -ci 'content-type: .*javascript')" 1
   check "website has config" "$(curl -s "https://main.$APP_ID.amplifyapp.com/config.js" | grep -c "$CLIENT_ID")" 1
 fi
 

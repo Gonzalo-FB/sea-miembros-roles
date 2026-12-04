@@ -210,7 +210,8 @@
   .cal-d.has { background: var(--blue-50); color: var(--navy-800); font-weight: 700; }
   .cal-d.sel { background: var(--navy-800); color: #fff; }
   .cal-d i { position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); min-width: 5px; height: 5px; border-radius: 99px; background: var(--amber-500); font-style: normal; font-size: .55rem; line-height: 5px; color: transparent; }
-  .events li .link.danger { align-self: center; }
+  .ev-actions { display: flex; gap: 2px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .ev-actions .link { font-size: .78rem; padding: 4px 6px; text-decoration: none; }
   footer { color: var(--muted); font-size: .8rem; text-align: center; padding: 0 0 30px; }
   body.signed-out footer { display: none; }
 
@@ -776,13 +777,24 @@ function renderCalendar() {
     const [, mo, d] = e.date.split("-");
     return `<li><div class="date"><b>${+d}</b>${SHORT[+mo - 1]}</div><div style="flex:1"><b>${esc(e.title)}</b><br>
       <span class="muted" style="font-size:.85rem">${esc(e.club)}${e.time ? " · " + esc(e.time) : ""}${e.place ? " · " + esc(e.place) : ""}</span></div>
-      ${e.canDelete ? `<button class="link danger" data-del-event="${esc(e.id)}" aria-label="Borrar ${esc(e.title)}">Borrar</button>` : ""}</li>`;
+      <span class="ev-actions">${calLinks ? `<a class="link" href="${esc(calLinks.googleCalendarUrl(e))}" target="_blank" rel="noopener noreferrer" title="Añadir a Google Calendar">Google</a><button class="link" data-ics="${esc(e.id)}" title="Descargar .ics (Apple, Outlook...)">.ics</button>` : ""}
+      ${e.canDelete ? `<button class="link danger" data-del-event="${esc(e.id)}" aria-label="Borrar ${esc(e.title)}">Borrar</button>` : ""}</span></li>`;
   }).join("") || `<li class="muted">${calDay ? "No hay eventos este día." : "No hay eventos próximos."}</li>`;
 }
 $("calPrev").onclick = () => { calMonth = new Date(Date.UTC(calMonth.getUTCFullYear(), calMonth.getUTCMonth() - 1, 1)); calDay = null; renderCalendar(); };
 $("calNext").onclick = () => { calMonth = new Date(Date.UTC(calMonth.getUTCFullYear(), calMonth.getUTCMonth() + 1, 1)); calDay = null; renderCalendar(); };
 $("calGrid").onclick = (e) => { const b = e.target.closest("[data-day]"); if (b) { calDay = calDay === b.dataset.day ? null : b.dataset.day; renderCalendar(); } };
+let calLinks = null;
+import("./calendarlinks.mjs").then(m => { calLinks = m; if (me && calMonth) renderCalendar(); }).catch(() => {});
 $("events").onclick = (e) => {
+  const icsId = e.target.dataset?.ics;
+  if (icsId && calLinks) {
+    const ev = events.find(x => x.id === icsId);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([calLinks.icsFile(ev)], { type: "text/calendar;charset=utf-8" }));
+    a.download = (ev.title || "evento").replace(/[^\p{L}\p{N}]+/gu, "-").slice(0, 40) + ".ics"; a.click(); URL.revokeObjectURL(a.href);
+    return;
+  }
   const id = e.target.dataset?.delEvent; if (!id) return;
   const ev = events.find(x => x.id === id);
   confirmBox("¿Borrar evento?", `«${ev.title}» (${ev.date}) se borrará del calendario de ${ev.club}.`, "Borrar",
