@@ -52,7 +52,8 @@ echo "  OK: $ARN"
 AUTH_ROUTES=("GET /me" "GET /members" "POST /members" "PUT /members/{id}" "DELETE /members/{id}"
   "POST /members/{id}/access" "DELETE /members/{id}/access" "POST /members/import"
   "GET /join-requests" "POST /join-requests/{id}/approve" "POST /join-requests/{id}/reject" "GET /audit"
-  "PUT /me/profile" "PUT /members/{id}/profile" "GET /events" "POST /events" "DELETE /events/{id}")
+  "PUT /me/profile" "PUT /members/{id}/profile" "GET /events" "POST /events" "DELETE /events/{id}"
+  "POST /members/{id}/fee")
 PUBLIC_ROUTES=("POST /join-requests" "GET /public/clubs" "GET /public/events")   # no login: ask to join, clubs for that form
 
 write_policy() { # $1 = ARN of the members table, $2 = user pool id

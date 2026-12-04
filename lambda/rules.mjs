@@ -52,7 +52,7 @@ export function assignableRoles(me) {
 export function visibleMember(me, item) {
   const full = me.role === "sea-admin" || me.role === "club-admin" || item.email === me.email;
   if (full) return item;
-  const { email, phone, ...rest } = item;
+  const { email, phone, fee, ...rest } = item; // a member never sees other members' fees
   return { ...rest, email: item.showEmail ? email : "", phone: item.showPhone ? (phone || "") : "" };
 }
 
