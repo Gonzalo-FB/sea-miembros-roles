@@ -288,6 +288,36 @@ export const handler = async (event) => {
         return reply(200, { deleted: id });
       }
 
+      // ---------- Fees (module 5): demo payments, no real money or card data ----------
+      case "POST /members/{id}/fee": {
+        const m = await getItem(TABLE, id);
+        if (!m) return reply(404, { error: "Miembro no encontrado" });
+        const body = parse(event) || {};
+        const self = m.email === me.email, admin = canManage(me, m);
+        const fee = { amount: 20, due: "2026-12-31", ...(m.fee || {}) };
+        let action;
+        if (body.action === "pay") {
+          if (!self && !admin) return reply(403, { error: "No puedes pagar esta cuota" });
+          if (fee.paidAt) return reply(409, { error: "Esta cuota ya está pagada" });
+          const method = self ? (body.method === "Bizum (demo)" ? "Bizum (demo)" : "Tarjeta (demo)") : "Marcado por admin";
+          Object.assign(fee, { paidAt: stamp(), method, paidBy: me.email,
+            receiptId: `SEA-${new Date().getFullYear()}-${randomUUID().slice(0, 6).toUpperCase()}` });
+          action = "fee.pay";
+        } else if (body.action === "undo" || body.action === "set") {
+          if (!admin) return reply(403, { error: "Solo un admin puede cambiar cuotas" });
+          if (body.action === "undo") { for (const k of ["paidAt", "method", "paidBy", "receiptId"]) delete fee[k]; action = "fee.undo"; }
+          else {
+            if (body.amount !== undefined) fee.amount = Math.max(0, Math.min(10000, Number(body.amount) || 0));
+            if (body.due !== undefined && /^\d{4}-\d{2}-\d{2}$/.test(body.due)) fee.due = body.due;
+            action = "fee.update";
+          }
+        } else return reply(400, { error: "Acción no válida" });
+        const item = { ...m, fee };
+        await put(TABLE, item);
+        await audit(me, action, item, { amount: fee.amount, method: fee.method || "", receiptId: fee.receiptId || "", due: fee.due });
+        return reply(200, item);
+      }
+
       // ---------- Activity log ----------
       case "GET /audit": {
         if (me.role === "member") return reply(403, { error: "No tienes permiso para ver la actividad" });

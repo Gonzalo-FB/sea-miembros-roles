@@ -80,8 +80,6 @@
         <div><label for="status">Estado</label>
           <select id="status"><option value="">Todos</option><option value="pagado">Pagado</option><option value="pendiente">Pendiente</option><option value="vencido">Vencido</option></select></div>
         <div><label for="q">Buscar</label><input id="q" placeholder="Nombre o email"></div>
-        <div class="admin-only"><label for="defAmount">Cuota del curso (€)</label><input id="defAmount" type="number" min="0" step="1" style="width:110px"></div>
-        <div class="admin-only"><label for="defDue">Fecha límite</label><input id="defDue" type="date"></div>
         <div class="admin-only"><button id="exportCsv">Exportar CSV</button></div>
       </div>
       <div class="table-wrap">
@@ -90,7 +88,7 @@
           <tbody id="rows"></tbody>
         </table>
       </div>
-      <p class="note">Modo demo: sin pagos reales ni datos de tarjeta. El estado de las cuotas y los recibos se guardan en este navegador; los miembros salen de la base de datos real (DynamoDB).</p>
+      <p class="note">Modo demo: sin pagos reales ni datos de tarjeta. Pagos, recibos y actividad se guardan en DynamoDB a través de la API (Lambda + API Gateway).</p>
     </div>
     <div class="card" id="logCard" style="margin-top:16px"><h3 style="margin:0 0 8px">Actividad de pagos</h3><ul id="log"></ul></div>
   </section>
@@ -137,25 +135,40 @@ const euro = (n) => (Math.round(n * 100) / 100).toLocaleString("es-ES") + " €"
 const today = () => new Date().toISOString().slice(0, 10);
 const fmtDate = (d) => d ? d.split("-").reverse().join("/") : "—";
 
-const KEY = "sea-cuotas-v1";
-// { settings: { [club]: { amount, due } }, fees: { [memberId]: { amount?, due?, paidAt? } } }
-const store = JSON.parse(localStorage.getItem(KEY) || "null") || { settings: {}, fees: {} };
-store.log = store.log || [];
-const save = () => localStorage.setItem(KEY, JSON.stringify(store));
+let me = null, members = [], isAdmin = false, activity = [];
 
-let me = null, members = [], isAdmin = false;
-
-async function api(path) {
-  const res = await fetch(apiUrl + path, { headers: { Authorization: "Bearer " + sessionStorage.getItem("idToken") } });
-  if (!res.ok) throw new Error(res.status);
-  return res.json();
+async function api(path, body) {
+  const res = await fetch(apiUrl + path, body ? { method: "POST", headers: { Authorization: "Bearer " + sessionStorage.getItem("idToken"), "content-type": "application/json" }, body: JSON.stringify(body) }
+    : { headers: { Authorization: "Bearer " + sessionStorage.getItem("idToken") } });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || res.status);
+  return data;
+}
+async function feeAction(m, body) {
+  try {
+    const item = await api(`/members/${encodeURIComponent(m.id)}/fee`, body);
+    members = members.map((x) => (x.id === item.id ? item : x));
+    await loadActivity(); render(); return item;
+  } catch (e) { alert("No se pudo guardar: " + e.message); render(); return null; }
+}
+const ACT = { "fee.pay": "pagó / registró la cuota de", "fee.undo": "deshizo el pago de", "fee.update": "cambió la cuota de" };
+async function loadActivity() {
+  if (isAdmin) {
+    try { activity = (await api("/audit")).filter((a) => a.action.startsWith("fee.")).slice(0, 8)
+      .map((a) => ({ when: new Date(a.at).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" }),
+        text: `${a.actor} ${ACT[a.action]} ${a.targetName}` + (a.action === "fee.pay" ? ` (${euro(a.details?.amount || 0)}, ${a.details?.method}) · recibo ${a.details?.receiptId}` : "") })); }
+    catch { activity = []; }
+  } else {
+    activity = members.filter((m) => m.fee?.paidAt).map((m) => ({ when: new Date(m.fee.paidAt).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" }),
+      text: `Pagaste tu cuota (${euro(m.fee.amount)}, ${m.fee.method}) · recibo ${m.fee.receiptId}` }));
+  }
 }
 
-const clubSettings = (club) => store.settings[club] || { amount: 20, due: "2026-12-31" };
-
 function feeOf(m) {
-  const s = clubSettings(m.club), f = store.fees[m.id] || {};
-  const amount = f.amount ?? s.amount, due = f.due || s.due, paidAt = f.paidAt || "", receipt = f.receipt || null;
+  const f = { amount: 20, due: "2026-12-31", ...(m.fee || {}) };
+  const amount = f.amount, due = f.due, paidAt = (f.paidAt || "").slice(0, 10);
+  const receipt = f.receiptId ? { id: f.receiptId, name: m.name, club: m.club, amount: f.amount, method: f.method,
+    when: new Date(f.paidAt).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" }) } : null;
   const status = paidAt ? "pagado" : (due < today() ? "vencido" : "pendiente");
   return { amount: Number(amount) || 0, due, paidAt, status, receipt };
 }
@@ -169,10 +182,6 @@ function visibleRows() {
 
 function render() {
   const club = $("club").value;
-  // Settings inputs follow the selected club (SEA admin on "all clubs" edits nothing here).
-  const s = clubSettings(club || me.club);
-  $("defAmount").value = s.amount; $("defDue").value = s.due;
-  $("defAmount").disabled = $("defDue").disabled = !club;
 
   const all = members.filter((m) => !club || m.club === club).map((m) => feeOf(m));
   const sum = (st) => all.filter((f) => f.status === st).reduce((a, f) => a + f.amount, 0);
@@ -195,38 +204,26 @@ function render() {
         ? (f.paidAt ? `<button class="link" data-act="undo">Deshacer</button>` : `<button class="primary" data-act="pay">Marcar pagado</button>`)
         : (f.paidAt ? "" : `<button class="primary" data-act="checkout">Pagar cuota</button>`)}</td>
     </tr>`).join("") : `<tr><td colspan="7" class="muted">No hay miembros con ese filtro.</td></tr>`;
-  const mine = new Set(members.map((m) => m.id));
-  const log = store.log.filter((l) => mine.has(l.memberId)).slice(0, 8);
+  const log = activity;
   $("log").innerHTML = log.length ? log.map((l) => `<li><b>${esc(l.when)}</b> · ${esc(l.text)}</li>`).join("") : `<li class="muted">Todavía no hay pagos registrados.</li>`;
   document.querySelectorAll(".admin-only").forEach((el) => el.classList.toggle("hidden", !isAdmin));
 }
 
 $("rows").onclick = (e) => {
   const b = e.target.closest("[data-act]"); if (!b) return;
-  const id = b.closest("tr").dataset.id, f = store.fees[id] = store.fees[id] || {};
-  const m = members.find((x) => x.id === id);
+  const id = b.closest("tr").dataset.id, m = members.find((x) => x.id === id);
   if (b.dataset.act === "checkout") return openCheckout(m);
-  if (b.dataset.act === "receipt") return showReceipt(f.receipt);
-  if (b.dataset.act === "pay") { f.paidAt = today(); addLog(m, `${me.name || me.email} marcó como pagada la cuota de ${m.name} (${euro(feeOf(m).amount)})`); }
-  else { delete f.paidAt; delete f.receipt; addLog(m, `${me.name || me.email} deshizo el pago de ${m.name}`); }
-  save(); render();
+  if (b.dataset.act === "receipt") return showReceipt(feeOf(m).receipt);
+  b.disabled = true;
+  feeAction(m, { action: b.dataset.act === "pay" ? "pay" : "undo" });
 };
 $("rows").onchange = (e) => {
   const i = e.target.closest("[data-f]"); if (!i) return;
-  const id = i.closest("tr").dataset.id, f = store.fees[id] = store.fees[id] || {};
-  f[i.dataset.f] = i.dataset.f === "amount" ? Math.max(0, Number(i.value) || 0) : i.value;
-  save(); render();
+  const m = members.find((x) => x.id === i.closest("tr").dataset.id);
+  feeAction(m, { action: "set", [i.dataset.f]: i.dataset.f === "amount" ? Math.max(0, Number(i.value) || 0) : i.value });
 };
-const saveSettings = () => {
-  const club = $("club").value; if (!club) return;
-  store.settings[club] = { amount: Math.max(0, Number($("defAmount").value) || 0), due: $("defDue").value || "2026-12-31" };
-  save(); render();
-};
-$("defAmount").onchange = saveSettings; $("defDue").onchange = saveSettings;
 $("club").onchange = $("status").onchange = render; $("q").oninput = render;
 
-const nowStr = () => new Date().toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" });
-function addLog(m, text) { store.log.unshift({ memberId: m.id, when: nowStr(), text }); store.log = store.log.slice(0, 100); }
 let paying = null;
 function openCheckout(m) {
   paying = m; const f = feeOf(m);
@@ -244,15 +241,11 @@ $("rPrint").onclick = () => window.print();
 $("cPay").onclick = () => {
   const m = paying; if (!m) return;
   $("cPay").disabled = true; $("cPay").innerHTML = '<span class="spin"></span>Procesando…';
-  setTimeout(() => {
-    const f = store.fees[m.id] = store.fees[m.id] || {}, amount = feeOf(m).amount;
-    const method = document.querySelector('input[name=method]:checked').value;
-    f.paidAt = today();
-    f.receipt = { id: "SEA-" + new Date().getFullYear() + "-" + Math.random().toString(36).slice(2, 8).toUpperCase(),
-      name: m.name, club: m.club, amount, method, when: nowStr() };
-    addLog(m, `${m.name} pagó su cuota (${euro(amount)}, ${method}) · recibo ${f.receipt.id}`);
-    save(); render(); showReceipt(f.receipt); paying = null;
-  }, 1200);
+  const method = document.querySelector('input[name=method]:checked').value;
+  setTimeout(async () => {
+    const item = await feeAction(m, { action: "pay", method }); paying = null;
+    if (item) showReceipt(feeOf(item).receipt); else $("modal").classList.add("hidden");
+  }, 900);
 };
 
 $("exportCsv").onclick = () => {
@@ -280,7 +273,7 @@ $("exportCsv").onclick = () => {
       : me.role === "club-admin" ? `Cuotas de los miembros de ${me.club}. Puedes marcar pagos y cambiar importes o fechas.`
       : "Tu cuota del curso.";
     $("panel").classList.remove("hidden");
-    render();
+    await loadActivity(); render();
   } catch (e) {
     $("signedOut").classList.remove("hidden");
   }
