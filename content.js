@@ -61,13 +61,26 @@ window.SITE = {
   pastTitle: "Eventos pasados",
   pastText: "Algunas cosas que ya han pasado en los clubs y universidades de la comunidad.",
   pastEvents: [ // solo eventos reales, cada uno con su fuente (link)
+    { title: "Start to Invest", date: "2026-11-30", place: "Mad Tech Campus", club: "Start UC3M", note: "Finanzas personales, empresariales y del mundo startup, con taller práctico.", link: "https://www.startuc3m.es/" },
+    { title: "Hackathon de IA con Kiro y la ONCE", date: "2026-09-30", place: "Campus de Castellana, UCJC", club: "UCJC × AWS", note: "Más de 200 alumnos crean una IA que hace accesibles los diagramas de ajedrez.", link: "https://press.aboutamazon.com/es/news/aws/2026/9/universidad-camilo-jose-cela-amazon-web-service-hackathon-personas-ciegas-ajedrez" },
     { title: "Taller AWS EC2", date: "2026-11-25", place: "Campus de Colmenarejo y online", club: "AWS SBG · UC3M", note: "Lanzar una máquina virtual y convertirla en servidor web.", link: "https://www.meetup.com/aws-sbg-at-charles-iii-univ-of-madrid-colmenarejo-campus/events/?type=past" },
     { title: "Taller AWS S3", date: "2026-11-18", place: "Campus de Colmenarejo y online", club: "AWS SBG · UC3M", note: "Publicar tu propia web en internet con Amazon S3.", link: "https://www.meetup.com/aws-sbg-at-charles-iii-univ-of-madrid-colmenarejo-campus/events/?type=past" },
     { title: "Taller AWS Lambda", date: "2026-11-11", place: "Campus de Colmenarejo y online", club: "AWS SBG · UC3M", note: "Tu primera función en Python convertida en una API.", link: "https://www.meetup.com/aws-sbg-at-charles-iii-univ-of-madrid-colmenarejo-campus/events/?type=past" },
     { title: "Empieza a crear con AWS", date: "2026-10-21", place: "Campus de Colmenarejo", club: "AWS SBG · UC3M", note: "Tres profesionales de AWS cuentan cómo empezaron. 33 asistentes.", link: "https://www.meetup.com/aws-sbg-at-charles-iii-univ-of-madrid-colmenarejo-campus/events/?type=past" },
     { title: "Emprender en España: oportunidades para marcar la diferencia", date: "2025-11-14", place: "Auditorio, Campus Almansa", club: "Club de Emprendimiento CUNEF", note: "Mesa redonda con Beatriz González (Seaya) y Antonio Iglesias (ex Endeavor).", link: "https://www.cunef.edu/en/cunef-universidad-promueve-la-cultura-emprendedora-en-la-era-de-la-ia-con-una-conferencia-dirigida-a-estudiantes/" },
+    { title: "I Hackathon de Sostenibilidad", date: "2025-05-19", place: "Universidad Europea (híbrido)", club: "Universidad Europea × AWS", note: "Prototipos de IA con PartyRock para retos de Heineken, Sacyr y otros socios.", link: "https://universidadeuropea.com/noticias/escuela-sostenibilidad-aws-hackathon-de-sostenibilidad/" },
     { title: "UEmprende Event, 3.ª edición", date: "2024-10-21", place: "Universidad Europea (Madrid, Valencia y online)", club: "Universidad Europea", note: "Más de 250 estudiantes, Design Thinking y concurso de pitches.", link: "https://universidadeuropea.com/noticias/uemprende-event-reune-mas-250-estudiantes/" }
   ],
+
+  socialTitle: "Síguenos",
+  socialText: "Las cuentas de los clubs y comunidades de emprendimiento, en un solo sitio.",
+  socials: [ // solo cuentas comprobadas. type: instagram | linkedin | meetup
+    { name: "Start UC3M", handle: "@startuc3m", type: "instagram", url: "https://www.instagram.com/startuc3m/", desc: "Asociación de emprendedores de la UC3M. +3.000 estudiantes." },
+    { name: "Start UC3M", handle: "start-uc3m", type: "linkedin", url: "https://www.linkedin.com/company/start-uc3m/", desc: "Eventos, partners y oportunidades del ecosistema." },
+    { name: "Compluemprende", handle: "@compluemprende", type: "instagram", url: "https://www.instagram.com/compluemprende/", desc: "Oficina de emprendimiento de la Universidad Complutense." },
+    { name: "AWS Student Builder Group UC3M", handle: "Meetup", type: "meetup", url: "https://www.meetup.com/aws-sbg-at-charles-iii-univ-of-madrid-colmenarejo-campus/", desc: "Talleres prácticos de cloud en el campus de Colmenarejo." }
+  ],
+  ticker: ["Hackathons", "Talleres AWS", "Networking entre clubs", "Pitch nights", "Mentores", "Fundadores e inversores", "7 universidades"],
 
   stepsTitle: "Únete en tres pasos",
   steps: [
