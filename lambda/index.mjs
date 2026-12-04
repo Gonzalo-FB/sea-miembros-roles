@@ -109,6 +109,14 @@ export const handler = async (event) => {
       return reply(201, { ok: true });
     }
     if (route === "GET /public/clubs") return reply(200, { clubs: CLUBS });
+    if (route === "GET /public/events") {
+      // Public website: upcoming events of every club, only the fields meant to be public.
+      const today = new Date().toISOString().slice(0, 10);
+      const items = (await scanAll(EVENTS)).filter((e) => e.date >= today)
+        .sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || ""))).slice(0, 30)
+        .map(({ id, title, date, time, place, club }) => ({ id, title, date, time, place, club }));
+      return reply(200, items);
+    }
 
     const me = callerFromClaims(event.requestContext?.authorizer?.jwt?.claims);
     if (!me.role) return reply(403, { error: "Tu usuario no tiene ningún rol" });

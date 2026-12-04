@@ -159,6 +159,10 @@ check "bad date refused" "$(callc "$SEA" POST /events -d '{"title":"X","date":"2
 check "moderator deletes own club's event" "$(callc "$MOD" DELETE "/events/$E1ID")" 200
 check "UPM admin deletes a UPM event" "$(callc "$UPM" DELETE "/events/$E2ID")" 200
 
+echo "-- public website"
+check "public events work without login" "$(curl -s "$API_URL/public/events" | jq 'type')" '"array"'
+check "public events expose only public fields" "$(curl -s "$API_URL/public/events" | jq '[.[]|keys[]]|unique|map(select(.!="id" and .!="title" and .!="date" and .!="time" and .!="place" and .!="club"))|length')" 0
+
 echo "-- CSV import"
 CSV=$'Nombre;Email;Club;Cargo;Rol\n"Ruiz, Ana";csv1.'"$(date +%s)"$'@example.com;UPM;Eventos;Miembro\nSin Email;;UPM;;Miembro\n'
 IMP=$(call "$UPM" POST /members/import -d "$(jq -n --arg c "$CSV" '{csv:$c}')")
