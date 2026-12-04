@@ -35,7 +35,7 @@ Directorio de miembros con roles para la SEA: la capa base sobre la que se conec
 
 ## 1-minute demo (who clicks what)
 
-1. Public page (click the SEA logo): clubs, upcoming events, "Solicita unirte". Then menu → Directorio de miembros.
+1. Public page (click the SEA logo): clubs with each university's official logo, upcoming events, "Solicita unirte". Then menu → Directorio de miembros.
 2. Log in as **Admin SEA**: show the "Miembros por universidad" chart, click UPM to filter. Type in ✦ search:
    "alguien de la Politécnica que sepa de hardware" and show that it fills the filters.
 3. Click a name to open a profile: "El email solo aparece si la persona lo comparte."
