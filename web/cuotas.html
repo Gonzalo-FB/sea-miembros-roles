@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel de cuotas · SEA</title>
+<style>
+  :root { --navy: #0b1f3a; --blue: #2f6bff; --blue-d: #2459e0; --ink: #0b1526; --text: #1f2a3a; --muted: #5d6879; --line: #e4e8ee; --bg: #f4f6fa;
+    --ok: #187a43; --ok-bg: #e3f4ea; --warn: #8a5300; --warn-bg: #fdefd2; --bad: #c0352b; --bad-bg: #fdeceb; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.55 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  header { background: var(--navy); color: #fff; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 12px; }
+  header a { color: #fff; text-decoration: none; font-size: .9rem; opacity: .85; }
+  header b { font-size: 1rem; }
+  main { padding: 28px 0 60px; }
+  h1 { color: var(--ink); margin: 0 0 4px; font-size: 1.6rem; letter-spacing: -.02em; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px; box-shadow: 0 4px 16px rgba(11,21,38,.06); }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .stat small { display: block; color: var(--muted); font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .stat b { font-size: 1.5rem; color: var(--ink); }
+  .stat.ok b { color: var(--ok); } .stat.warn b { color: var(--warn); } .stat.bad b { color: var(--bad); }
+  .bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 14px; }
+  .bar label { font-size: .78rem; font-weight: 600; color: var(--muted); display: block; margin-bottom: 4px; }
+  input, select, button { font: inherit; font-size: .9rem; padding: 8px 11px; border: 1px solid #d6dce5; border-radius: 10px; background: #fff; color: var(--text); }
+  button { cursor: pointer; font-weight: 500; }
+  button.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+  button.primary:hover { background: var(--blue-d); }
+  button.link { border: 0; background: none; color: var(--blue-d); font-weight: 600; padding: 4px 6px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { font-size: .76rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  td input { width: 96px; padding: 6px 8px; }
+  td input[type=date] { width: 140px; }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: .8rem; font-weight: 600; }
+  .pagado { background: var(--ok-bg); color: var(--ok); } .pendiente { background: var(--warn-bg); color: var(--warn); } .vencido { background: var(--bad-bg); color: var(--bad); }
+  .muted { color: var(--muted); font-size: .85rem; }
+  .note { margin-top: 14px; font-size: .82rem; color: var(--muted); }
+  .hidden { display: none !important; }
+  .table-wrap { overflow-x: auto; }
+  @media (max-width: 700px) { .stats { grid-template-columns: repeat(2, 1fr); } .hide-sm { display: none; } }
+</style>
+</head>
+<body>
+<header><div class="wrap"><b>SEA · Panel de cuotas</b><a href="index.html#directorio">← Volver al directorio</a></div></header>
+<main class="wrap">
+  <div id="signedOut" class="card hidden">
+    <h1>Panel de cuotas</h1>
+    <p>Para ver las cuotas, entra primero en la plataforma.</p>
+    <p><a href="index.html#directorio">Ir a iniciar sesión</a></p>
+  </div>
+
+  <section id="panel" class="hidden">
+    <h1>Panel de cuotas</h1>
+    <p class="sub" id="scope"></p>
+
+    <div class="stats">
+      <div class="card stat ok"><small>Cobrado</small><b id="sPaid">0 €</b><div class="muted" id="nPaid"></div></div>
+      <div class="card stat warn"><small>Pendiente</small><b id="sPend">0 €</b><div class="muted" id="nPend"></div></div>
+      <div class="card stat bad"><small>Vencido</small><b id="sLate">0 €</b><div class="muted" id="nLate"></div></div>
+      <div class="card stat"><small>% cobrado</small><b id="sPct">0 %</b><div class="muted" id="nAll"></div></div>
+    </div>
+
+    <div class="card">
+      <div class="bar">
+        <div id="clubBox"><label for="club">Club</label><select id="club"></select></div>
+        <div><label for="status">Estado</label>
+          <select id="status"><option value="">Todos</option><option value="pagado">Pagado</option><option value="pendiente">Pendiente</option><option value="vencido">Vencido</option></select></div>
+        <div><label for="q">Buscar</label><input id="q" placeholder="Nombre o email"></div>
+        <div class="admin-only"><label for="defAmount">Cuota del curso (€)</label><input id="defAmount" type="number" min="0" step="1" style="width:110px"></div>
+        <div class="admin-only"><label for="defDue">Fecha límite</label><input id="defDue" type="date"></div>
+        <div class="admin-only"><button id="exportCsv">Exportar CSV</button></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Miembro</th><th class="hide-sm">Club</th><th>Importe</th><th>Fecha límite</th><th>Estado</th><th class="hide-sm">Pagado el</th><th class="admin-only"></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="note">Demo: sin pagos reales. El estado de las cuotas se guarda en este navegador; los miembros salen de la base de datos real (DynamoDB).</p>
+    </div>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script>
+const { apiUrl } = window.APP_CONFIG;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const euro = (n) => (Math.round(n * 100) / 100).toLocaleString("es-ES") + " €";
+const today = () => new Date().toISOString().slice(0, 10);
+const fmtDate = (d) => d ? d.split("-").reverse().join("/") : "—";
+
+const KEY = "sea-cuotas-v1";
+// { settings: { [club]: { amount, due } }, fees: { [memberId]: { amount?, due?, paidAt? } } }
+const store = JSON.parse(localStorage.getItem(KEY) || "null") || { settings: {}, fees: {} };
+const save = () => localStorage.setItem(KEY, JSON.stringify(store));
+
+let me = null, members = [], isAdmin = false;
+
+async function api(path) {
+  const res = await fetch(apiUrl + path, { headers: { Authorization: "Bearer " + sessionStorage.getItem("idToken") } });
+  if (!res.ok) throw new Error(res.status);
+  return res.json();
+}
+
+const clubSettings = (club) => store.settings[club] || { amount: 20, due: "2026-12-31" };
+
+function feeOf(m) {
+  const s = clubSettings(m.club), f = store.fees[m.id] || {};
+  const amount = f.amount ?? s.amount, due = f.due || s.due, paidAt = f.paidAt || "";
+  const status = paidAt ? "pagado" : (due < today() ? "vencido" : "pendiente");
+  return { amount: Number(amount) || 0, due, paidAt, status };
+}
+
+function visibleRows() {
+  const club = $("club").value, st = $("status").value, q = $("q").value.trim().toLowerCase();
+  return members.filter((m) => (!club || m.club === club))
+    .map((m) => ({ m, f: feeOf(m) }))
+    .filter(({ m, f }) => (!st || f.status === st) && (!q || (m.name + " " + (m.email || "")).toLowerCase().includes(q)));
+}
+
+function render() {
+  const club = $("club").value;
+  // Settings inputs follow the selected club (SEA admin on "all clubs" edits nothing here).
+  const s = clubSettings(club || me.club);
+  $("defAmount").value = s.amount; $("defDue").value = s.due;
+  $("defAmount").disabled = $("defDue").disabled = !club;
+
+  const all = members.filter((m) => !club || m.club === club).map((m) => feeOf(m));
+  const sum = (st) => all.filter((f) => f.status === st).reduce((a, f) => a + f.amount, 0);
+  const cnt = (st) => all.filter((f) => f.status === st).length;
+  const total = all.reduce((a, f) => a + f.amount, 0);
+  $("sPaid").textContent = euro(sum("pagado")); $("nPaid").textContent = cnt("pagado") + " miembros";
+  $("sPend").textContent = euro(sum("pendiente")); $("nPend").textContent = cnt("pendiente") + " miembros";
+  $("sLate").textContent = euro(sum("vencido")); $("nLate").textContent = cnt("vencido") + " miembros";
+  $("sPct").textContent = (total ? Math.round(sum("pagado") / total * 100) : 0) + " %"; $("nAll").textContent = "de " + euro(total);
+
+  const rows = visibleRows();
+  $("rows").innerHTML = rows.length ? rows.map(({ m, f }) => `<tr data-id="${esc(m.id)}">
+      <td><b>${esc(m.name)}</b><div class="muted">${esc(m.email || "")}</div></td>
+      <td class="hide-sm">${esc(m.club)}</td>
+      <td>${isAdmin ? `<input type="number" min="0" step="1" data-f="amount" value="${f.amount}">` : euro(f.amount)}</td>
+      <td>${isAdmin ? `<input type="date" data-f="due" value="${esc(f.due)}">` : fmtDate(f.due)}</td>
+      <td><span class="pill ${f.status}">${f.status[0].toUpperCase() + f.status.slice(1)}</span></td>
+      <td class="hide-sm">${fmtDate(f.paidAt)}</td>
+      <td class="admin-only">${f.paidAt ? `<button class="link" data-act="undo">Deshacer</button>` : `<button class="primary" data-act="pay">Marcar pagado</button>`}</td>
+    </tr>`).join("") : `<tr><td colspan="7" class="muted">No hay miembros con ese filtro.</td></tr>`;
+  document.querySelectorAll(".admin-only").forEach((el) => el.classList.toggle("hidden", !isAdmin));
+}
+
+$("rows").onclick = (e) => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const id = b.closest("tr").dataset.id, f = store.fees[id] = store.fees[id] || {};
+  if (b.dataset.act === "pay") f.paidAt = today(); else delete f.paidAt;
+  save(); render();
+};
+$("rows").onchange = (e) => {
+  const i = e.target.closest("[data-f]"); if (!i) return;
+  const id = i.closest("tr").dataset.id, f = store.fees[id] = store.fees[id] || {};
+  f[i.dataset.f] = i.dataset.f === "amount" ? Math.max(0, Number(i.value) || 0) : i.value;
+  save(); render();
+};
+const saveSettings = () => {
+  const club = $("club").value; if (!club) return;
+  store.settings[club] = { amount: Math.max(0, Number($("defAmount").value) || 0), due: $("defDue").value || "2026-12-31" };
+  save(); render();
+};
+$("defAmount").onchange = saveSettings; $("defDue").onchange = saveSettings;
+$("club").onchange = $("status").onchange = render; $("q").oninput = render;
+
+$("exportCsv").onclick = () => {
+  const lines = [["nombre", "email", "club", "importe", "fecha_limite", "estado", "pagado_el"]]
+    .concat(visibleRows().map(({ m, f }) => [m.name, m.email || "", m.club, f.amount, f.due, f.status, f.paidAt]));
+  const csv = lines.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv" }));
+  a.download = "cuotas-" + ($("club").value || "todos") + ".csv"; a.click();
+};
+
+(async function start() {
+  if (!sessionStorage.getItem("idToken")) { $("signedOut").classList.remove("hidden"); return; }
+  try {
+    me = await api("/me");
+    const list = await api("/members");
+    isAdmin = me.role === "sea-admin" || me.role === "club-admin";
+    if (me.role === "sea-admin") members = list;
+    else if (me.role === "club-admin") members = list.filter((m) => m.club === me.club);
+    else members = list.filter((m) => m.email === me.email); // a member only sees their own fee
+    const clubs = [...new Set(members.map((m) => m.club))].sort();
+    $("club").innerHTML = (me.role === "sea-admin" ? `<option value="">Todos los clubs</option>` : "") + clubs.map((c) => `<option>${esc(c)}</option>`).join("");
+    $("clubBox").classList.toggle("hidden", me.role !== "sea-admin");
+    $("scope").textContent = me.role === "sea-admin" ? "Todas las cuotas de todos los clubs de la SEA."
+      : me.role === "club-admin" ? `Cuotas de los miembros de ${me.club}. Puedes marcar pagos y cambiar importes o fechas.`
+      : "Tu cuota del curso.";
+    $("panel").classList.remove("hidden");
+    render();
+  } catch (e) {
+    $("signedOut").classList.remove("hidden");
+  }
+})();
+</script>
+</body>
+</html>
