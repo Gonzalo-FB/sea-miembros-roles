@@ -21,7 +21,7 @@ export function googleCalendarUrl(ev, tz = "Europe/Madrid") {
   else dates = `${compact(ev.date)}/${compact(nextDay(ev.date))}`;
   const p = new URLSearchParams({
     action: "TEMPLATE", text: ev.title || "Evento SEA", dates, ctz: tz,
-    details: `Evento de ${ev.club === "SEA" ? "la SEA" : "el club " + ev.club} (Spanish Entrepreneurship Association).`,
+    details: `Evento ${ev.club === "SEA" ? "de la SEA" : "del club " + ev.club} (Spanish Entrepreneurship Association).`,
     location: ev.place || "",
   });
   return "https://calendar.google.com/calendar/render?" + p.toString();
@@ -41,6 +41,6 @@ export function icsFile(ev, tz = "Europe/Madrid", now = new Date()) {
   }
   lines.push(`SUMMARY:${icsText(ev.title)}`);
   if (ev.place) lines.push(`LOCATION:${icsText(ev.place)}`);
-  lines.push(`DESCRIPTION:${icsText(`Evento de ${ev.club === "SEA" ? "la SEA" : "el club " + ev.club}`)}`, "END:VEVENT", "END:VCALENDAR");
+  lines.push(`DESCRIPTION:${icsText(`Evento ${ev.club === "SEA" ? "de la SEA" : "del club " + ev.club}`)}`, "END:VEVENT", "END:VCALENDAR");
   return lines.join("\r\n") + "\r\n";
 }
