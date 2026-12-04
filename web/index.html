@@ -1022,7 +1022,7 @@ async function showApply() {
 async function showPublic() {
   const clubs = await loadPublicClubs();
   $("pubClubs").innerHTML = clubs.map(c => `<a class="club-card" href="#solicitudes" data-club="${esc(c)}">
-    ${LOGOS[c] ? `<img class="club-logo" src="logos/${LOGOS[c]}" alt="">` : ""}<span class="club-code">${esc(c)}</span><b>${esc(UNIVERSITY[c] || c)}</b><span class="muted">Club de emprendimiento</span></a>`).join("");
+    ${LOGOS[c] ? `<img class="club-logo" src="logos/${LOGOS[c]}" alt="">` : `<span class="club-code">${esc(c)}</span>`}<b>${esc(UNIVERSITY[c] || c)}</b><span class="muted">Club de emprendimiento</span></a>`).join("");
   try {
     const evs = await (await fetch(apiUrl + "/public/events")).json();
     const SHORT = MONTHS.map(x => x.slice(0, 3));
