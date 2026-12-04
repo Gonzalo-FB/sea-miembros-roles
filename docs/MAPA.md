@@ -9,14 +9,14 @@ Objetivo: que la rama `main` de este repo contenga exactamente lo que está desp
 |---|---|---|---|
 | 3 · Miembros con roles | `~/hackathon/sea-miembros-roles` (y copia en `~/hackathon-practice`) | `main` (e37c74f, cuotas ya juntado) | subido a GitHub |
 | 5 · Panel de cuotas + pagos demo | igual que el 3 | ya en `main` | `web/cuotas.html` + ruta `POST /members/{id}/fee` en la Lambda de miembros |
-| 6 · Avisos entre clubs | `~/hackathon/avisos` | `main` (7270691) | repo git propio, sin GitHub |
-| 1 · Web pública (landing) | `~/hackathon/landing` | `pulido` / `editorial` / `organico` | rediseño en curso; repo git propio, sin GitHub |
+| 6 · Avisos entre clubs | `avisos/` de este repo (origen `~/hackathon/avisos`) | `main` | con su historial |
+| 1 · Web pública (landing) | `landing/` de este repo (origen `~/hackathon/landing`) | `main` + la versión desplegada | los rediseños (`pulido`, `editorial`, `organico`) no se publicaron |
 
 ## Desplegado en AWS
 
 | Pieza | Recurso | Enlace / id | Coincide con |
 |---|---|---|---|
-| Landing | Amplify `sea-web-publica` | https://main.d2c82kxv92n57l.amplifyapp.com | una versión intermedia (no coincide con ninguna punta de rama): se redesplegará la final |
+| Landing | Amplify `sea-web-publica` | https://main.d2c82kxv92n57l.amplifyapp.com | `landing/` de este repo (copiada del sitio en vivo) |
 | Web de miembros (sin cuotas) | Amplify `practice-members-web`, rama `main` | https://main.d182bmt62o12et.amplifyapp.com | `main` de esta mañana (af0ff65): falta redesplegar con cuotas |
 | Web de miembros + cuotas | Amplify `practice-members-web`, rama `cuotas` | https://cuotas.d182bmt62o12et.amplifyapp.com | rama `cuotas` |
 | API de miembros | Lambda `practice-members-api` + HTTP API `in71870rnf` (21 rutas, incluida `POST /members/{id}/fee`) | | rama `cuotas` (actualizada 19:11) |
@@ -25,8 +25,7 @@ Objetivo: que la rama `main` de este repo contenga exactamente lo que está desp
 | Login | Cognito `practice-members-pool` | compartido por miembros, cuotas y avisos | |
 | Datos | DynamoDB `practice-members`, `practice-requests`, `practice-audit`, `practice-events`, `sea-avisos` | | |
 
-## Cuidado al juntar en `main`
+## Notas
 
 - Solo hay **una** Lambda de miembros, ya con la ruta de pagos. `main` ya incluye cuotas, así que desplegar desde `main` la mantiene.
-- El enlace `main.d182…` todavía enseña la web sin cuotas; tras juntar, redesplegar la web en la rama `main` de Amplify.
-- La landing y avisos irán como carpetas `landing/` y `avisos/` de este repo.
+- Congelado para la entrega: el enlace `main.d182…` enseña la web de esta mañana (sin cuotas); la web con cuotas está en `cuotas.d182…`. El código de `web/` en `main` es el de cuotas.
